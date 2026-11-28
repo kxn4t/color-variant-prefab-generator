@@ -197,6 +197,7 @@ namespace Kanameliser.ColorVariantGenerator
 
             nameField.RegisterCallback<FocusOutEvent>(_ =>
             {
+                string previousName = entry.EffectiveVariantName;
                 entry.customVariantName = nameField.value;
                 entry.isNameManuallyEdited = !string.IsNullOrEmpty(nameField.value)
                     && nameField.value != (entry.autoVariantName ?? "");
@@ -204,6 +205,14 @@ namespace Kanameliser.ColorVariantGenerator
                 nameField.style.display = DisplayStyle.None;
                 nameLabel.style.display = DisplayStyle.Flex;
                 editBtn.style.display = DisplayStyle.Flex;
+
+                // The matching results show the name in each variant's header. Rebuild them only on
+                // an actual rename: focus also leaves on a click elsewhere, and rebuilding the
+                // element under that click would swallow it
+                if (entry.EffectiveVariantName != previousName)
+                {
+                    RefreshMatchResultsUI();
+                }
                 UpdateOutputPreview();
             });
 
@@ -226,6 +235,8 @@ namespace Kanameliser.ColorVariantGenerator
             field.RegisterValueChangedCallback(evt =>
             {
                 entry.variantPrefab = evt.newValue as GameObject;
+                // Manual fixes refer to the previous prefab's slots
+                entry.ResetSourceState();
                 OnVariantChanged();
             });
             row.Add(field);
@@ -284,7 +295,7 @@ namespace Kanameliser.ColorVariantGenerator
         {
             RecomputeAutoVariantNames();
 
-            // Run matching (override count label is updated in RefreshMatchResultsUI)
+            // Run matching (also refreshes the override count labels)
             RunAllMatching();
             UpdateGenerateButtonState();
         }

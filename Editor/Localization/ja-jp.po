@@ -345,6 +345,29 @@ msgstr "除外"
 msgid "batch.matching.excludeTooltip"
 msgstr "このスロットを生成から除外"
 
+msgid "batch.matching.manual"
+msgstr "手動"
+
+#, csharp-format
+msgid "batch.matching.excluded"
+msgstr "除外（{0}）"
+
+msgid "batch.matching.restore"
+msgstr "戻す"
+
+msgid "batch.matching.restoreTooltip"
+msgstr "このスロットを生成対象に戻す"
+
+#, csharp-format
+msgid "batch.matching.manualChanges"
+msgstr "手動変更：{0}件"
+
+msgid "batch.matching.resetManual"
+msgstr "リセット"
+
+msgid "batch.matching.resetManualTooltip"
+msgstr "このVariantの手動割り当てと除外を取り消す"
+
 #, csharp-format
 msgid "batch.variantList.overrides"
 msgstr "{0}件のオーバーライド"

@@ -46,9 +46,47 @@ namespace Kanameliser.ColorVariantGenerator
             public bool isNameManuallyEdited;
             public string autoVariantName;
 
+            /// <summary>Manual row fixes, re-applied after every re-match.</summary>
+            public readonly MatchDecisionSet decisions = new MatchDecisionSet();
+
+            /// <summary>Foldout states remembered across Matching Results rebuilds.</summary>
+            public FoldoutMemory groupFoldout;
+            public FoldoutMemory matchedFoldout;
+            public FoldoutMemory excludedFoldout;
+
             public string EffectiveVariantName =>
                 !string.IsNullOrEmpty(customVariantName) ? customVariantName
                 : autoVariantName ?? "";
+
+            /// <summary>Forgets everything derived from the current source prefab.</summary>
+            public void ResetSourceState()
+            {
+                decisions.Clear();
+                groupFoldout = default;
+                matchedFoldout = default;
+                excludedFoldout = default;
+            }
+        }
+
+        /// <summary>
+        /// A Foldout state the user chose, remembered across UI rebuilds. The choice is dropped when
+        /// the warning state it was made under changes, so newly unmatched rows still auto-expand.
+        /// </summary>
+        private struct FoldoutMemory
+        {
+            private bool _hasValue;
+            private bool _open;
+            private bool _warning;
+
+            public bool Resolve(bool warning, bool defaultOpen) =>
+                _hasValue && _warning == warning ? _open : defaultOpen;
+
+            public void Remember(bool open, bool warning)
+            {
+                _hasValue = true;
+                _open = open;
+                _warning = warning;
+            }
         }
 
         [MenuItem("Tools/Color Variant Prefab Generator/Batch Generator", priority = 1001)]
@@ -165,6 +203,13 @@ namespace Kanameliser.ColorVariantGenerator
                 }
             }
 
+            // Manual fixes point at the previous base's slots, so they no longer apply
+            foreach (var entry in _variantEntries)
+            {
+                entry.decisions.Clear();
+            }
+            RebuildTargetSlotChoices();
+
             // Re-run matching for all existing variants
             RunAllMatching();
             UpdateGenerateButtonState();
@@ -181,13 +226,21 @@ namespace Kanameliser.ColorVariantGenerator
             // Require: base prefab set, at least one valid variant,
             // and either at least one matched slot or empty-override mode enabled
             bool hasValidEntry = _variantEntries.Any(e => e.variantPrefab != null && e.matchResults != null);
-            bool hasMatchedSlot = _allMatchResults.Any(r => r.targetSlot != null);
+            bool hasMatchedSlot = _allMatchResults.Any(IsAppliedOverride);
             bool canGenerate = _newBasePrefab != null
                 && hasValidEntry
                 && (hasMatchedSlot || _allowEmptyOverrides);
 
             _generateButton.SetEnabled(canGenerate);
         }
+
+        /// <summary>
+        /// True when the result turns into a material override at generation time.
+        /// Matched rows without a source material are skipped by the generator, so they must not
+        /// be counted as overrides either.
+        /// </summary>
+        private static bool IsAppliedOverride(RendererMatchResult result) =>
+            result.targetSlot != null && result.overrideMaterial != null;
 
         private static void RemoveLastChildBottomBorder(VisualElement container)
         {

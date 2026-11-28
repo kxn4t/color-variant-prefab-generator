@@ -242,22 +242,30 @@ Base Prefab (Hierarchy Instance)
 
 ```
 ┌─ Matching Results ─────────────────────────────────────────────┐
-│ ▶ 3/5 variants fully matched  ← サマリーFoldout               │
+│ ▼ ⚠ 3/5 variants fully matched ← サマリーFoldout（未マッチありで自動展開+警告色） │
 │                                                                │
-│   ▼ Red (2/3 matched) ⚠       ← 未マッチあり: 自動展開+警告色 │
+│   ▼ ⚠ Red (2/3 matched)       ← 未マッチあり: 自動展開+警告色 │
+│     1 manual change(s)                          [Reset]        │
 │     ⚠ Unmatched (1)                                           │
 │       Skirt/0 (Skirt_Red) → [ドロップダウン▼]     [Exclude]   │
 │     ▶ Matched (2)                                              │
-│       Hat/0 → Hat/0 [Hat_Red] (P1)                             │
-│       Knit/0 → Knit/0 [Knit_Red] (P1)                         │
+│       Hat/0 → [Hat/0 [Hat_Brown]▼] [Hat_Brown → Hat_Red] (P1) [Exclude] │
+│       Knit/0 → [Knit/0 [Knit]▼] [Knit → Knit_Red] (Manual) [Exclude]   │
+│     ▶ Excluded (1)                                             │
+│       Ribbon/0 (Ribbon_Red)                       [Restore]    │
 │                                                                │
 │   ▶ Blue (3/3 matched)        ← 全マッチ: デフォルト閉じ       │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-- 未マッチスロット: ドロップダウンで手動割り当て +「Exclude」ボタン
-- 未マッチありのVariant: 自動展開＋警告スタイル
+- 未マッチ行・マッチ済み行とも、ドロップダウンで割り当て先を変更でき、「Exclude」ボタンで生成対象から外せる
+- ドロップダウンの選択肢はスロットのインデックスで管理する。表示名（`オブジェクト名/スロット番号`）が重複するスロットは階層パスで表示する。一覧の項目では「/」を見た目の似た「∕」に置き換え、エディターのメニューでサブメニューに分かれないようにする
+- ほかの行が使用中のスロットを選ぶと、その行は未マッチに戻る（1つのスロットに2つのオーバーライドを作らない）
+- 手動で割り当てた行は、優先度の代わりに「Manual」と表示する
+- 手動での割り当て・除外はVariantごとに保持され、Variantの追加・削除などで再マッチングしても維持される。Variantグループ先頭の「Reset」でまとめて取り消し、除外した行は「Excluded」サブFoldoutから個別に戻せる。ベースPrefabやそのVariantのソースPrefabを差し替えると破棄される
+- 未マッチありのVariant（とサマリー）: 自動展開＋警告色＋見出しの⚠アイコン
 - 未マッチありの場合、マッチ済み行は折りたたみサブFoldout内に格納
+- Foldoutの開閉状態は再描画後も維持する。ただし未マッチの有無が変わった場合は既定の開閉に戻る
 
 ### 出力と一括生成
 

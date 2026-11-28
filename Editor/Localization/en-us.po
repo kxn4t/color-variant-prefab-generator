@@ -345,6 +345,29 @@ msgstr "Exclude"
 msgid "batch.matching.excludeTooltip"
 msgstr "Skip this slot in generation"
 
+msgid "batch.matching.manual"
+msgstr "Manual"
+
+#, csharp-format
+msgid "batch.matching.excluded"
+msgstr "Excluded ({0})"
+
+msgid "batch.matching.restore"
+msgstr "Restore"
+
+msgid "batch.matching.restoreTooltip"
+msgstr "Include this slot in generation again"
+
+#, csharp-format
+msgid "batch.matching.manualChanges"
+msgstr "{0} manual change(s)"
+
+msgid "batch.matching.resetManual"
+msgstr "Reset"
+
+msgid "batch.matching.resetManualTooltip"
+msgstr "Discard the manual assignments and exclusions of this variant"
+
 #, csharp-format
 msgid "batch.variantList.overrides"
 msgstr "{0} overrides"
