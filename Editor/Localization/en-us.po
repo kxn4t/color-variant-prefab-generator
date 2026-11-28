@@ -314,6 +314,9 @@ msgstr "Batch Generate Prefab Variants"
 msgid "batch.matching"
 msgstr "Matching Results"
 
+msgid "batch.matching.help"
+msgstr "The material overrides that will be written to each variant, with the slot mapping applied. Targets can be changed or slots excluded per variant."
+
 msgid "batch.matching.empty"
 msgstr "No matching results yet. Set a base Prefab and add variants."
 
@@ -384,7 +387,7 @@ msgstr "No valid source Prefabs added."
 
 #, csharp-format
 msgid "batch.warning.unmatchedSlots"
-msgstr "{0} slot(s) are unmatched and will be skipped. Continue?"
+msgstr "{0} slot(s) are unmatched and will be skipped."
 
 msgid "batch.error.noOverrides"
 msgstr "No material overrides to apply after matching."
@@ -411,3 +414,107 @@ msgstr "Generate Prefab Variants even when no material differences are detected.
 
 msgid "batch.output.preview"
 msgstr "Output files:"
+
+msgid "batch.matching.mappedTooltip"
+msgstr "Assigned by the slot mapping. Change it in the Slot Mapping section"
+
+msgid "batch.matching.remappedTooltip"
+msgstr "The slot mapping assigned this to a slot with a different index"
+
+msgid "batch.matching.slotOwnedByMapping"
+msgstr "This slot is already assigned by the slot mapping"
+
+msgid "batch.slotMapping"
+msgstr "Slot Mapping"
+
+msgid "batch.slotMapping.help"
+msgstr "Use this when the material slot order differs between the color variants and the new base Prefab. Adjust which slots are the same part; the setting applies to all color variants."
+
+msgid "batch.slotMapping.empty"
+msgstr "No Renderer pairs to map. Set a base Prefab and add variants."
+
+
+#, csharp-format
+msgid "batch.slotMapping.pendingSummary"
+msgstr "{0} Renderer(s) may have a different slot order (needs confirmation)"
+
+#, csharp-format
+msgid "batch.slotMapping.allResolved"
+msgstr "All detected slot order differences reviewed ({0} Renderers)"
+
+#, csharp-format
+msgid "batch.slotMapping.noDifference"
+msgstr "No slot order differences detected ({0} Renderers)"
+
+#, csharp-format
+msgid "batch.slotMapping.title"
+msgstr "{0} → {1} ({2}, {3} variant(s))"
+
+msgid "batch.slotMapping.status.pending"
+msgstr "Needs confirmation"
+
+msgid "batch.slotMapping.status.applied"
+msgstr "Suggestion applied"
+
+msgid "batch.slotMapping.status.dismissed"
+msgstr "Index order"
+
+msgid "batch.slotMapping.status.manual"
+msgstr "Manual"
+
+msgid "batch.slotMapping.status.noDifference"
+msgstr "No difference"
+
+msgid "batch.slotMapping.pendingInfo"
+msgstr "The slot order may differ. The table shows the suggested correspondence; until it is applied, slots are paired by index (same slot number)."
+
+msgid "batch.slotMapping.targetColumn"
+msgstr "New base Prefab slot"
+
+msgid "batch.slotMapping.sourceColumn"
+msgstr "Color variant slot (material before recoloring)"
+
+msgid "batch.slotMapping.keepBase"
+msgstr "(Keep base)"
+
+#, csharp-format
+msgid "batch.slotMapping.unusedSources"
+msgstr "Unused color variant slots: {0}"
+
+msgid "batch.slotMapping.evidence.sameAsset"
+msgstr "Same material asset"
+
+msgid "batch.slotMapping.evidence.name"
+msgstr "Material names match or are similar"
+
+msgid "batch.slotMapping.evidence.none"
+msgstr "No evidence for this pairing"
+
+msgid "batch.slotMapping.apply"
+msgstr "Apply Suggestion"
+
+msgid "batch.slotMapping.apply.tooltip"
+msgstr "Use the suggested correspondence for all variants"
+
+msgid "batch.slotMapping.keepIndex"
+msgstr "Keep Index Order"
+
+msgid "batch.slotMapping.keepIndex.tooltip"
+msgstr "Pair slots by their index (same slot number)"
+
+msgid "batch.slotMapping.resetIndex"
+msgstr "Reset to Index Order"
+
+msgid "batch.slotMapping.resetIndex.tooltip"
+msgstr "Discard the correspondence and pair slots by index again"
+
+#, csharp-format
+msgid "batch.warning.pendingSlotOrder"
+msgstr "{0} Renderer(s) have an unconfirmed slot order difference and will be generated in index order."
+
+msgid "batch.warning.continue"
+msgstr "Continue?"
+
+
+
+

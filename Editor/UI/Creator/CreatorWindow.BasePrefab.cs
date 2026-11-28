@@ -83,7 +83,7 @@ namespace Kanameliser.ColorVariantGenerator
 
             // Warning label for non-scene objects (hidden by default)
             _basePrefabWarningLabel = new Label();
-            _basePrefabWarningLabel.AddToClassList("base-prefab-warning");
+            _basePrefabWarningLabel.AddToClassList("warning-box");
             _basePrefabWarningLabel.style.display = DisplayStyle.None;
             section.Add(_basePrefabWarningLabel);
 

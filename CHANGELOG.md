@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Batch Generator: Slot mapping** — When the material slot order differs between the color variants and the new base Prefab, the Batch Generator now detects it and suggests a slot correspondence in the new Slot Mapping section. Apply the suggestion, keep index order (slots with the same number are paired), or adjust it yourself; the setting applies to all color variants. Previously, slots were always paired by index, so a color could silently land on the wrong part
+  - Detection compares the color variant's materials (for a Prefab Variant, also its materials before recoloring) with those of the new base Prefab, looking for the same material asset first and then for the same or similar material names (parts shared by the names, such as the outfit or avatar name, are ignored)
+  - Color variant slots the correspondence does not use are listed as unmatched in the matching results, so their color is not dropped silently
+  - A single warning before generation lists slot order differences awaiting confirmation together with unmatched slots
+
 ### Improved
 
 - **Batch Generator: Editable matched rows** — Matched rows now have the same target dropdown and Exclude button as unmatched rows, so wrong automatic matches can be fixed
@@ -28,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Batch Generator: Missing warning colors in the matching results** — The summary and the variants with unmatched slots were meant to be highlighted in the warning color, but the styles never applied. They now show it, with a ⚠ icon
 
 ---
+
+### 追加
+
+- **Batch Generator: スロット対応** — カラーバリアントと新しいベースPrefabでマテリアルスロットの順番が異なる場合、その違いを検出して新しい「スロット対応」セクションで対応付けを提案するように。提案を適用する、インデックス順（同じ番号のスロット同士）のままにする、手動で調整する、のいずれかを選べます。設定はすべてのカラーバリアントに共通で適用されます。従来は常に同じ番号のスロット同士が対応付けられていたため、警告なしに別の部位へ色が割り当てられることがありました
+  - 検出時は、カラーバリアントのマテリアル（Prefab Variantの場合は色替え前のマテリアルも含む）と新しいベースPrefabのマテリアルを比較し、まず同一のマテリアルアセットを探し、見つからない場合はマテリアル名が同じか似ているかを手がかりに対応付けます（衣装名やアバター名など、名前に共通して含まれる部分は無視されます）
+  - 対応付けで使われないカラーバリアント側のスロットは、色が気づかないうちに失われるのを防ぐため、マッチング結果に未マッチとして表示されます
+  - 生成前の警告では、確認待ちのスロット順の違いと未マッチのスロットを1つのダイアログにまとめて表示します
 
 ### 改善
 

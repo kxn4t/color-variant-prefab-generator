@@ -121,6 +121,53 @@ namespace Kanameliser.ColorVariantGenerator
 
         /// <summary>The target's current (base) material, for UI display.</summary>
         public Material targetBaseMaterial;
+
+        /// <summary>True when the pairing comes from a slot mapping instead of automatic matching.</summary>
+        public bool isFromSlotMapping;
+
+        /// <summary>True when a slot mapping paired this source slot with a different target slot index.</summary>
+        public bool isSlotRemapped;
+    }
+
+    /// <summary>
+    /// Identifies a slot mapping shared by every source variant: the target (base) Renderer plus
+    /// the source mesh. Slot order is defined by the mesh's submesh order, so all variants that
+    /// use the same source mesh need the same correspondence.
+    /// </summary>
+    internal readonly struct SlotMappingKey : IEquatable<SlotMappingKey>
+    {
+        public readonly Renderer targetRenderer;
+        public readonly Mesh sourceMesh;
+
+        public SlotMappingKey(Renderer targetRenderer, Mesh sourceMesh)
+        {
+            this.targetRenderer = targetRenderer;
+            this.sourceMesh = sourceMesh;
+        }
+
+        public bool Equals(SlotMappingKey other) =>
+            ReferenceEquals(targetRenderer, other.targetRenderer) && ReferenceEquals(sourceMesh, other.sourceMesh);
+
+        public override bool Equals(object obj) => obj is SlotMappingKey other && Equals(other);
+
+        public override int GetHashCode() =>
+            (System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(targetRenderer) * 397) ^
+            System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sourceMesh);
+    }
+
+    /// <summary>
+    /// A source Renderer and the target Renderer that most of its slots were matched to.
+    /// Only mesh Renderers (SkinnedMeshRenderer / MeshRenderer) with a mesh on both sides form a pair.
+    /// </summary>
+    internal class RendererPair
+    {
+        public Renderer sourceRenderer;
+        public Renderer targetRenderer;
+
+        /// <summary>Match priority of the first source slot that landed on the target Renderer.</summary>
+        public int priority;
+
+        public SlotMappingKey key;
     }
 
     /// <summary>

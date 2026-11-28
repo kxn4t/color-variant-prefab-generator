@@ -33,6 +33,10 @@ namespace Kanameliser.ColorVariantGenerator
         public const string HorizontalRule = "\u2500\u2500\u2500";
         public const string EmDash = "\u2014";
         public const string Refresh = "\u21bb";
+        public const string LeftArrow = "\u2190";
+        public const string SwapArrows = "\u21c4";
+        public const string Check = "\u2713";
+        public const string Approx = "\u2248";
 
         /// <summary>
         /// Deduplicates a list of variant names by appending _2, _3, etc. to duplicates.

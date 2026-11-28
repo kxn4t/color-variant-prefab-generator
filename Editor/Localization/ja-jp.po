@@ -314,6 +314,9 @@ msgstr "Prefab Variantを一括生成"
 msgid "batch.matching"
 msgstr "マッチング結果"
 
+msgid "batch.matching.help"
+msgstr "各Variantに書き込まれるマテリアルの差分です。スロット対応を反映した結果で、Variantごとに割り当て先の変更や除外ができます。"
+
 msgid "batch.matching.empty"
 msgstr "マッチング結果がありません。ベースPrefabを設定し、Variantを追加してください。"
 
@@ -384,7 +387,7 @@ msgstr "有効なソースPrefabが追加されていません。"
 
 #, csharp-format
 msgid "batch.warning.unmatchedSlots"
-msgstr "{0}個のスロットが未一致のためスキップされます。続行しますか？"
+msgstr "{0}個のスロットが未一致のためスキップされます。"
 
 msgid "batch.error.noOverrides"
 msgstr "マッチング後に適用するマテリアルオーバーライドがありません。"
@@ -411,3 +414,107 @@ msgstr "マテリアル差分が検出されなくてもPrefab Variantを生成�
 
 msgid "batch.output.preview"
 msgstr "出力ファイル:"
+
+msgid "batch.matching.mappedTooltip"
+msgstr "スロット対応表による割り当てです。変更はスロット対応セクションで行います"
+
+msgid "batch.matching.remappedTooltip"
+msgstr "スロット対応表により、番号の異なるスロットに割り当てられています"
+
+msgid "batch.matching.slotOwnedByMapping"
+msgstr "このスロットはスロット対応表で割り当て済みです"
+
+msgid "batch.slotMapping"
+msgstr "スロット対応"
+
+msgid "batch.slotMapping.help"
+msgstr "カラーバリアントと新しいベースPrefabで、マテリアルスロットの順番が異なるときに使います。どのスロット同士が同じ部位かを調整でき、設定はすべてのカラーバリアントで共通で適用されます。"
+
+msgid "batch.slotMapping.empty"
+msgstr "対応を調整できるRendererペアがありません。ベースPrefabを設定し、Variantを追加してください。"
+
+
+#, csharp-format
+msgid "batch.slotMapping.pendingSummary"
+msgstr "スロット順が異なる可能性があるRenderer：{0}件（確認待ち）"
+
+#, csharp-format
+msgid "batch.slotMapping.allResolved"
+msgstr "検出されたスロット順の違いはすべて確認済み（{0} Renderer）"
+
+#, csharp-format
+msgid "batch.slotMapping.noDifference"
+msgstr "スロット順の違いは検出されませんでした（{0} Renderer）"
+
+#, csharp-format
+msgid "batch.slotMapping.title"
+msgstr "{0} → {1}（{2}・{3} Variants）"
+
+msgid "batch.slotMapping.status.pending"
+msgstr "確認待ち"
+
+msgid "batch.slotMapping.status.applied"
+msgstr "提案を適用済み"
+
+msgid "batch.slotMapping.status.dismissed"
+msgstr "インデックス順"
+
+msgid "batch.slotMapping.status.manual"
+msgstr "手動設定"
+
+msgid "batch.slotMapping.status.noDifference"
+msgstr "差異なし"
+
+msgid "batch.slotMapping.pendingInfo"
+msgstr "スロット順が異なる可能性があります。下の表は提案された対応です。適用するまではインデックス順（同じ番号のスロット同士）で生成されます。"
+
+msgid "batch.slotMapping.targetColumn"
+msgstr "新しいベースPrefabのスロット"
+
+msgid "batch.slotMapping.sourceColumn"
+msgstr "カラーバリアントのスロット（色替え前のマテリアル）"
+
+msgid "batch.slotMapping.keepBase"
+msgstr "（ベースのまま）"
+
+#, csharp-format
+msgid "batch.slotMapping.unusedSources"
+msgstr "使われないカラーバリアント側のスロット：{0}"
+
+msgid "batch.slotMapping.evidence.sameAsset"
+msgstr "同じマテリアルアセットを使用"
+
+msgid "batch.slotMapping.evidence.name"
+msgstr "マテリアル名が一致または類似"
+
+msgid "batch.slotMapping.evidence.none"
+msgstr "この対応を裏付ける手がかりはありません"
+
+msgid "batch.slotMapping.apply"
+msgstr "提案を適用"
+
+msgid "batch.slotMapping.apply.tooltip"
+msgstr "提案された対応ですべてのVariantを生成する"
+
+msgid "batch.slotMapping.keepIndex"
+msgstr "インデックス順のまま"
+
+msgid "batch.slotMapping.keepIndex.tooltip"
+msgstr "スロット番号どおりの対応で生成する"
+
+msgid "batch.slotMapping.resetIndex"
+msgstr "インデックス順に戻す"
+
+msgid "batch.slotMapping.resetIndex.tooltip"
+msgstr "対応表を破棄して、スロット番号どおりの対応に戻す"
+
+#, csharp-format
+msgid "batch.warning.pendingSlotOrder"
+msgstr "{0}個のRendererでスロット順の違いが未確認です。確認しない場合はインデックス順で生成されます。"
+
+msgid "batch.warning.continue"
+msgstr "続行しますか？"
+
+
+
+

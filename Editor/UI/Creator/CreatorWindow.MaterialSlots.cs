@@ -104,7 +104,7 @@ namespace Kanameliser.ColorVariantGenerator
                 if (_basePrefabAsset != null)
                 {
                     var warning = new Label(Localization.S("creator.materialSlots.noRenderers"));
-                    warning.AddToClassList("base-prefab-warning");
+                    warning.AddToClassList("warning-box");
                     _materialSlotsScroll.Add(warning);
                 }
                 return;

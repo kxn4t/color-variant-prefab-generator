@@ -15,6 +15,8 @@ namespace Kanameliser.ColorVariantGenerator
         private readonly List<int> _targetSlotChoices = new List<int> { UnmatchedChoice };
         private string[] _targetSlotLabels = Array.Empty<string>();
 
+        private Label _matchAlert;
+        private Label _matchSectionLabel;
         private FoldoutMemory _summaryFoldout;
         private bool _summaryHasWarning;
 
@@ -23,12 +25,21 @@ namespace Kanameliser.ColorVariantGenerator
         // ────────────────────────────────────────────────
 
         /// <summary>
-        /// Re-scans all variant entries, compares each against the new base prefab,
-        /// re-applies manual decisions, and rebuilds the aggregated match results list and UI.
+        /// Re-scans all variant entries, compares each against the new base prefab using the
+        /// active slot mappings, re-applies manual decisions, and rebuilds the aggregated match
+        /// results list and UI.
         /// </summary>
         private void RunAllMatching()
         {
+            // A rejected assignment is reported until the next change
+            HideWarningBox(_matchAlert);
             _allMatchResults.Clear();
+            BeginSlotMappingCollection();
+
+            // New pairs found below start as Pending or NoDifference, never active,
+            // so the mappings can be collected once up front
+            var activeMappings = GetActiveSlotMappings();
+            var pairs = new List<RendererPair>();
 
             foreach (var entry in _variantEntries)
             {
@@ -36,11 +47,14 @@ namespace Kanameliser.ColorVariantGenerator
                 if (entry.variantPrefab == null || _newBasePrefab == null) continue;
 
                 var sourceSlots = PrefabScanner.ScanRenderers(entry.variantPrefab);
-                entry.matchResults = RendererMatcher.CompareRenderers(sourceSlots, _newBaseSlots);
+                pairs.Clear();
+                entry.matchResults = RendererMatcher.CompareRenderers(sourceSlots, _newBaseSlots, activeMappings, pairs);
+                RegisterRendererPairs(entry, pairs);
                 entry.decisions.Apply(entry.matchResults, _newBaseSlots);
                 _allMatchResults.AddRange(entry.matchResults);
             }
 
+            RefreshSlotMappingUI();
             RefreshMatchResultsUI();
             UpdateVariantOverrideLabels();
             UpdateOutputPreview();
@@ -133,10 +147,17 @@ namespace Kanameliser.ColorVariantGenerator
             section.AddToClassList("section-container");
             section.AddToClassList("match-results-section");
 
-            var label = new Label("batch.matching");
-            label.AddToClassList("section-label");
-            label.AddToClassList("ndmf-tr");
-            section.Add(label);
+            // The label's tooltip says what this section shows, and that it can be adjusted per variant
+            _matchSectionLabel = new Label("batch.matching")
+            {
+                tooltip = Localization.S("batch.matching.help")
+            };
+            _matchSectionLabel.AddToClassList("section-label");
+            _matchSectionLabel.AddToClassList("ndmf-tr");
+            section.Add(_matchSectionLabel);
+
+            _matchAlert = CreateWarningBox();
+            section.Add(_matchAlert);
 
             _matchEmptyLabel = new Label("batch.matching.empty");
             _matchEmptyLabel.AddToClassList("match-empty-label");
@@ -163,6 +184,8 @@ namespace Kanameliser.ColorVariantGenerator
 
         private void RefreshMatchResultsUI()
         {
+            _matchSectionLabel.tooltip = Localization.S("batch.matching.help");
+            RefreshWarningBox(_matchAlert);
             _matchResultsContainer.Clear();
 
             // Keep variants whose rows were all excluded, so the exclusions can still be restored
@@ -398,8 +421,15 @@ namespace Kanameliser.ColorVariantGenerator
             arrow.AddToClassList("match-arrow");
             row.Add(arrow);
 
-            // Matched rows stay editable so wrong automatic matches (e.g. a P5 similar name) can be fixed
-            row.Add(CreateTargetSlotDropdown(entry, result));
+            // Matched rows stay editable so wrong automatic matches (e.g. a P5 similar name) can be fixed.
+            // Rows from a slot mapping are edited in the Slot Mapping section instead.
+            var dropdown = CreateTargetSlotDropdown(entry, result);
+            if (result.isFromSlotMapping)
+            {
+                dropdown.SetEnabled(false);
+                dropdown.tooltip = Localization.S("batch.matching.mappedTooltip");
+            }
+            row.Add(dropdown);
 
             // Show material change and match priority (P1=exact path, P2=depth+name, P3=name, P4=case-insensitive, P5=similar name)
             string baseName = result.targetBaseMaterial?.name ?? "?";
@@ -407,8 +437,12 @@ namespace Kanameliser.ColorVariantGenerator
             string priority = result.matchPriority > 0
                 ? $"P{result.matchPriority}"
                 : Localization.S("batch.matching.manual");
+            if (result.isSlotRemapped)
+                priority += $" {EditorUIUtility.SwapArrows}";
             var materialLabel = new Label($"[{baseName} {EditorUIUtility.Arrow} {overrideName}] ({priority})");
             materialLabel.AddToClassList("match-priority-label");
+            if (result.isSlotRemapped)
+                materialLabel.tooltip = Localization.S("batch.matching.remappedTooltip");
             row.Add(materialLabel);
 
             row.Add(CreateExcludeButton(entry, result));
@@ -422,13 +456,16 @@ namespace Kanameliser.ColorVariantGenerator
             row.AddToClassList("match-row");
             row.AddToClassList("match-row-excluded");
 
-            var sourceLabel = new Label($"{decision.sourceSlot.DisplayName} ({decision.overrideMaterial?.name ?? "?"})");
+            string target = decision.anchorTargetSlot != null
+                ? $" {EditorUIUtility.Arrow} {decision.anchorTargetSlot.DisplayName}"
+                : "";
+            var sourceLabel = new Label($"{decision.sourceSlot.DisplayName}{target} ({decision.overrideMaterial?.name ?? "?"})");
             sourceLabel.AddToClassList("match-source-label");
             row.Add(sourceLabel);
 
             var restoreBtn = new Button(() =>
             {
-                entry.decisions.Remove(decision.sourceSlot);
+                entry.decisions.Remove(decision);
                 OnMatchDecisionChanged();
             })
             {
@@ -455,6 +492,16 @@ namespace Kanameliser.ColorVariantGenerator
             var sourceSlot = result.sourceSlot;
             dropdown.RegisterValueChangedCallback(evt =>
             {
+                // A slot filled by a slot mapping belongs to the mapping; taking it from here
+                // would silently drop the mapped override
+                if (evt.newValue != UnmatchedChoice &&
+                    MatchDecisionSet.IsFilledBySlotMapping(entry.matchResults, _newBaseSlots[evt.newValue].identifier))
+                {
+                    dropdown.SetValueWithoutNotify(evt.previousValue);
+                    ShowWarningBox(_matchAlert, "batch.matching.slotOwnedByMapping");
+                    return;
+                }
+
                 entry.decisions.Set(evt.newValue == UnmatchedChoice
                     ? new MatchDecision { sourceSlot = sourceSlot, kind = MatchDecisionKind.Unassign }
                     : new MatchDecision
@@ -477,6 +524,7 @@ namespace Kanameliser.ColorVariantGenerator
                 {
                     sourceSlot = result.sourceSlot,
                     kind = MatchDecisionKind.Exclude,
+                    anchorTargetSlot = result.isFromSlotMapping ? result.targetSlot : null,
                     overrideMaterial = result.overrideMaterial
                 });
                 OnMatchDecisionChanged();

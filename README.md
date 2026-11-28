@@ -122,10 +122,11 @@ Generate Variants for a different base Prefab in bulk, using existing color vari
 3. Add source Prefabs (existing color variants) to the **Color Variants** list — you can drag-and-drop multiple Prefabs at once
 4. Variant names are assigned automatically — derived from the difference with the parent Prefab name for Prefab Variants, or from the file name for regular Prefabs. Name parts shared by every source in the list are also stripped (e.g. `Outfit_Avatar_Black` / `Outfit_Avatar_White` → `Black` / `White`). You can manually edit them with the pencil button (✎)
 5. Each source is automatically compared against the base, and material differences are detected
-6. Review the **Matching Results** — unmatched slots are highlighted with warnings and can be manually reassigned via dropdown
-7. Set the output path and naming template
-8. (Optional) Enable **"Create variants without material differences"** to generate Variants even when the source Prefab and base have identical materials — useful for managing the base Prefab in a separate folder
-9. Click **Generate All Variants**
+6. Renderers whose material slot order seems to differ between the color variants and the new base Prefab await confirmation under **Slot Mapping** — review the suggested correspondence and click "Apply Suggestion", or adjust it in the table. The setting applies to all color variants
+7. Review the **Matching Results** — unmatched slots are highlighted with warnings. Any slot, matched or not, can be reassigned via dropdown or excluded from generation
+8. Set the output path and naming template
+9. (Optional) Enable **"Create variants without material differences"** to generate Variants even when the source Prefab and base have identical materials — useful for managing the base Prefab in a separate folder
+10. Click **Generate All Variants**
 
 > **Tip:** If files with the same name already exist at the output destination, a confirmation dialog will appear asking whether to overwrite all or cancel. You can also assign the Output Path by dragging and dropping a folder.
 

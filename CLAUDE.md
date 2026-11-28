@@ -38,7 +38,7 @@ GitHub Actionsワークフロー（`.github/workflows/release.yml`）で `vpm-pa
 ```
 UI層 (CreatorWindow, BatchGeneratorWindow)
   ↓
-Core層 (PrefabScanner, RendererMatcher, PrefabVariantGenerator, VariantAnalyzer)
+Core層 (PrefabScanner, RendererMatcher, SlotMappingAnalyzer, PrefabVariantGenerator, VariantAnalyzer)
   ↓
 Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 ```
@@ -49,7 +49,8 @@ Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 
 - **ColorVariantData.cs** — 共通データモデル（`MaterialSlotIdentifier`, `MaterialOverride`, `ScannedMaterialSlot`, `RendererMatchResult`, `GenerationResult`等）
 - **PrefabScanner** — Prefab/Hierarchyインスタンスから全Rendererとマテリアルスロットをスキャン
-- **RendererMatcher** — 5段階優先度マッチングアルゴリズム（P1: 完全パス一致、P2: 同深度+同名、P3: 同名（深度不問）、P4: 大文字小文字無視、P5: 類似名）。P1-P4で`slotIndex`+`rendererType`のハードフィルター。P5は同型優先＋cross-type fallback。タイブレーク: マテリアル名一致 → 階層パス類似度 → 深度近接 → レーベンシュタイン距離。設計詳細は [docs/matching-algorithm-design.md](docs/matching-algorithm-design.md) を参照
+- **RendererMatcher** — 5段階優先度マッチングアルゴリズム（P1: 完全パス一致、P2: 同深度+同名、P3: 同名（深度不問）、P4: 大文字小文字無視、P5: 類似名）。P1-P4で`slotIndex`+`rendererType`のハードフィルター。P5は同型優先＋cross-type fallback。タイブレーク: マテリアル名一致 → 階層パス類似度 → 深度近接 → レーベンシュタイン距離。`CompareRenderers`は省略可能なスロット対応表を受け取り、Rendererペア単位でスロットを組み直してから差分を取る（省略時は従来どおり）。設計詳細は [docs/matching-algorithm-design.md](docs/matching-algorithm-design.md) を参照
+- **SlotMappingAnalyzer** — Rendererペアのスロット順の違いを検出し、対応を提案（マテリアルアセット一致 → 名前一致 → 類似名。辞書は使わない）
 - **PrefabVariantGenerator** — マテリアルのみのオーバーライドでPrefab Variantを生成。常に新規インスタンスから生成（プレビューからは生成しない）
 - **VariantAnalyzer** — 既存Prefab Variantを解析し、ベース名のトークンを除去してバリアント名を導出（`DeriveVariantName` / `StripCommonAffixTokens`）
 
@@ -58,7 +59,7 @@ Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 両ウィンドウとも**partial class**でUIセクションごとに分割:
 
 - **CreatorWindow** (`Creator/`) — 5ファイル: メインライフサイクル、BasePrefab、MaterialSlots、Preview、Output
-- **BatchGeneratorWindow** (`BatchGenerator/`) — 4ファイル: メインライフサイクル、VariantList、Matching、Output
+- **BatchGeneratorWindow** (`BatchGenerator/`) — 5ファイル: メインライフサイクル、VariantList、SlotMapping、Matching、Output。マッチング結果の手動修正は`BatchMatchDecisions.cs`の`MatchDecisionSet`で保持し、再マッチングのたびに再適用する
 - **MaterialBrowserPanel** (`Creator/`) — グリッド/リスト切替のマテリアルブラウザー（非同期サムネイル読み込み）
 - **EditorUIUtility** — 共有定数・ユーティリティ（命名テンプレート、重複名解決、パスユーティリティ等）
 

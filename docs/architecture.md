@@ -11,7 +11,7 @@ Color Variant Prefab Generatorのコードアーキテクチャ。データモ�
 ```
 UI層 (CreatorWindow, BatchGeneratorWindow)
   ↓
-Core層 (PrefabScanner, RendererMatcher, PrefabVariantGenerator, PrefabModificationHelper, VariantAnalyzer)
+Core層 (PrefabScanner, RendererMatcher, SlotMappingAnalyzer, PrefabVariantGenerator, PrefabModificationHelper, VariantAnalyzer)
   ↓
 Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 ```
@@ -54,6 +54,17 @@ Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 マッチ済みターゲットキーの`HashSet`により、重複マッチを防止する。
 
 設計方針、代表的なテストケース、ツール間差分、既知の制限については [matching-algorithm-design.md](matching-algorithm-design.md) を参照。
+
+### スロット対応表（Batch Generator）
+
+`slotIndex`のハードフィルターにより、アバター版ごとにスロット順が異なるメッシュでは別の部位同士が対応付けられる。Batch Generatorはこれをスロット対応表で補正する。
+
+- `CompareRenderers`は省略可能な`slotMappings`（`SlotMappingKey` → ベースのスロットごとのソーススロット番号、`-1`はベースのまま）を受け取る。省略時の結果は従来と同じで、CV Creatorのインポートは対応表を使わない
+- 処理は、`MatchSlots`（各ソーススロットの`TryMatch`）→ `BuildRendererPairs` → `ApplySlotMappings` → 差分チェックの順。差分チェックより前に組み直すので、対応表で正しく組み合わせたスロットのうちマテリアルが同じものは結果に含まれない
+- **Rendererペア**: ソースRendererごとに、もっとも多くのスロットがマッチしたベースRendererを相手とする（同数なら先に現れた方）。1つのベースRendererには、もっとも多くのスロットを持つソースRendererだけが残る。SkinnedMeshRenderer / MeshRendererで両方にメッシュがある場合のみ。`rendererPairs`引数で対応表適用前のペアを呼び出し側に返す
+- **`SlotMappingKey`**: ベースRendererとソースの`sharedMesh`の組み合わせ。スロット順はメッシュのサブメッシュ順で決まるため、同じメッシュを使うすべてのVariantで1つの対応表を共有する
+- **`ApplySlotMappings`**: 対応表のあるペアは、ベースRendererのスキャン済みスロットを順にたどって指定のソーススロットと組み直す（範囲外の番号はスキップ。同じメッシュでもVariantごとにマテリアル数が異なりうるため）。ほかのソースRendererからそのベースRendererへのマッチは未マッチになる。対応表が引き継いだ（未マッチ、またはそのベースRendererにマッチしていた）ソーススロットのうち、対応表で使われないものも未マッチとして残す（マテリアルを黙って落とさず、ほかへの割り当てや除外をできるようにするため）。組み直した結果は`isFromSlotMapping`、番号が変わったものは`isSlotRemapped`を持つ
+- **`SlotMappingAnalyzer`**: ペアごとに対応を提案する。比較するソース側マテリアルは、`GetCorrespondingObjectFromSource`で得る元のRendererのマテリアル（色替え前）と、ソース自身のマテリアルの強い方。手がかりは`SameAsset` ＞ `SameName`（完全一致・`NormalizeName`一致・共通の前後トークンを`StripCommonAffixTokens`で除いた名前の一致）＞ `SimilarName`（除去後の`HasCommonBaseName`）。手がかりの強い組から貪欲に割り当て（同点は同じ番号を優先）、残りは同じ番号で埋め、スロット数が同じ場合のみ順列を補完する。インデックス順より合計スコアが高い場合だけ`differsFromIndexOrder`となる。同じメッシュを使うペアは解析しない
 
 ---
 
@@ -161,13 +172,16 @@ PrefabScanner.ScanRenderers()       PrefabScanner.ScanRenderers()
     │                                      │
     └──────────────┬───────────────────────┘
                    ▼
-    RendererMatcher.CompareRenderers(sourceSlots, baseSlots)
+    RendererMatcher.CompareRenderers(sourceSlots, baseSlots, slotMappings, rendererPairs)
+                   │                              │
+                   ▼                              ▼
+    RendererMatchResult[]（マテリアル差分のみ）   新しいRendererペア → SlotMappingAnalyzer.Suggest()
+                   │                              → スロット対応セクション（確認待ち）
+                   ▼
+    MatchDecisionSet.Apply()（手動修正の再適用）
                    │
                    ▼
-    RendererMatchResult[]（マテリアル差分のみ）
-                   │
-                   ▼
-    ユーザーが未マッチを確認/修正
+    ユーザーがスロット対応・未マッチを確認/修正（変更すると再マッチング）
                    │
                    ▼
     「Generate All」ボタン
@@ -192,6 +206,8 @@ PrefabScanner.ScanRenderers()       PrefabScanner.ScanRenderers()
 - **追加subtreeはRevert対象外**: `BuildAddedInstanceIds` で `PrefabUtility.GetAddedGameObjects` 配下のinstance IDを集め、`IsAddedObject` で「追加subtreeに属するか」を判定して、追加subtree配下のcomponentは `RevertObjectOverride` / `RevertAddedComponent` の対象から除外する。これによりnested Prefabの内部構造を含む追加subtreeはoverrideがそのまま保存される。
 - **`ValueDiffersFromBase` は `mod.value` 文字列とベースを比較**: `PropertyModification.target` はベースアセット側を指すので、`SerializedObject(mod.target)` を読んでもユーザーのoverride値は得られない。ユーザーの値は `mod.value` 文字列にしか存在しないため、ベースアセットの現在値と文字列を型ごとに比較して「リバート済みのno-op override」を `AnalyzeStructuralChanges` のサマリから除外する。
 - **`CompareRenderers`は差分のみ返す**: マテリアルが同じスロットは結果に含まれない。未マッチのソーススロットは`targetSlot = null`で含まれる（ただしベースマテリアルが`null`のスロットは除外）。
+- **入力の拒否はインラインの警告ボックスで知らせる**: 受け付けない操作は、モーダルダイアログではなく、該当箇所に置いた警告ボックス（`CreateWarningBox`。CV CreatorのBase Prefab警告と同じ、`Common.uss`の`.warning-box`）で知らせる。拒否はフィールドの変更コールバック（D&Dやポップアップメニュー）の中で起きるため、そこでモーダルを開くと操作が中途半端に残りうるうえ、作業の流れを止めてしまうため。警告は次に受け付けられた操作で消える
+- **スロット対応表とマッチング結果の手動修正の優先順位**: 対応表のあるベースRendererのスロットは対応表で決まる。対応表から作った行はマッチング結果のドロップダウンを無効にし、除外だけを受け付ける（対応表は1つのソーススロットを複数のベーススロットに使えるため、除外はソーススロットとベーススロットの組で記録する）。ほかの行からの割り当てでも、対応表で埋まったスロットは奪えない。対応表を変更すると、その変更で行がなくなる、または上書きされる手動修正だけを破棄する（`MatchDecisionSet.RemoveInvalidatedBySlotMapping`。対応が変わったベーススロットへの割り当てと対応表の行の除外、新たに対応表で使うソーススロットの修正）。対応が変わらなければ何も破棄しない。対応表の行の除外を戻すと、そのスロットへの割り当ては破棄する（対応表が優先されるため）。「インデックス順のまま」は恒等の対応表ではなく「対応表なし」として扱うため、そのペアの結果は自動マッチングとまったく同じになる
 - **Batch Generatorの手動修正は再マッチングのたびに再適用**: マッチング結果行での割り当て変更・除外は、結果オブジェクトを直接書き換えずに`MatchDecisionSet`（`BatchMatchDecisions.cs`、Variantごと）へ記録し、`RunAllMatching`で`CompareRenderers`の結果に毎回適用する。Variantの追加・削除で結果が作り直されても手動修正が消えないようにするため。判定はソーススロットの`MaterialSlotIdentifier`（Renderer参照ベース）で行い、使用中のターゲットスロットへの割り当ては元の行を未マッチに戻す（同じスロットへの二重オーバーライドを防ぐ）。ベースPrefabまたはそのVariantのソースPrefabが変わると、参照先のスロットが無効になるため破棄する。
 - **`MatchRenderers()`と`AnalyzeVariant()`**: 公開APIとして存在するが、組み込みUIからは`CompareRenderers`と直接比較方式に移行済み。
 - **CV Creatorのマテリアルbaselineは二重管理**: `_originalMaterials`（UI差分計算とPrefab asset側baseline表示用）と`_previewOriginalMaterials`（scene復元用）の2つを持つ。pre-existing overrideがあるslotではこの2つが異なる値を持ち、前者はPrefab asset側のmaterial、後者はscan時点のHierarchy instance materialとなる。`SetRendererMaterial(slot, null)`（個別 × / Bulk Clear / no-op回避）は前者を使い「UI上のoverrideをbaseに戻す」操作として動く。`ResetPreview` / `RestoreOriginalMaterials` は後者を使い「scan時点のscene状態へ戻す」操作として動く。Clear All（`OnClearOverrides`）は後者で復元したあとに `SyncOverridesFromRenderers` を呼んで pre-existing override を `_overrides` に再登録し、UIと実体を一致させる。
