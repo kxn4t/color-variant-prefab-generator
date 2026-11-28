@@ -100,6 +100,47 @@ namespace Kanameliser.ColorVariantGenerator
             window.minSize = new Vector2(700, 500);
         }
 
+        /// <summary>
+        /// Opens the window and replaces its inputs with the given base and source Prefabs.
+        /// Used by the development test fixture menu.
+        /// </summary>
+        internal static void OpenWith(GameObject basePrefab, IReadOnlyList<GameObject> sources)
+        {
+            ShowWindow();
+            GetWindow<BatchGeneratorWindow>().ReplaceInputsWhenReady(basePrefab, sources, 10);
+        }
+
+        private void ReplaceInputsWhenReady(GameObject basePrefab, IReadOnlyList<GameObject> sources, int attemptsLeft)
+        {
+            // CreateGUI may not have run yet for a freshly opened window
+            if (_newBasePrefabField == null)
+            {
+                if (attemptsLeft > 0)
+                {
+                    EditorApplication.delayCall += () =>
+                    {
+                        if (this != null) ReplaceInputsWhenReady(basePrefab, sources, attemptsLeft - 1);
+                    };
+                }
+                return;
+            }
+
+            _variantEntries.Clear();
+            _variantListContainer.Clear();
+            _previewEntry = null;
+            _previewBaseSelected = false;
+            UpdateVariantListPlaceholder();
+
+            // Clearing first guarantees a rescan even when the same base is set again
+            _newBasePrefabField.value = null;
+            _newBasePrefabField.value = basePrefab;
+
+            foreach (var source in sources)
+            {
+                AddVariantRow(source);
+            }
+        }
+
         public void CreateGUI()
         {
             var root = rootVisualElement;

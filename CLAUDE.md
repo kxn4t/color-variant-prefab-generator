@@ -25,6 +25,7 @@
 
 - **メニューパス**: `Tools/Color Variant Prefab Generator/Creator` および `Batch Generator`
 - **テスト** — `Editor/Tests/`にEditModeテスト（Unity Test Runner、`UNITY_INCLUDE_TESTS`時のみコンパイル）。Core層のマッチング・スロット対応の提案と、Batch Generatorの手動修正の適用ロジックが対象。UIは手動検証。テストはリリースパッケージから除外される
+- **手動確認用のテストPrefab** — `Tools/Color Variant Prefab Generator/Dev/Test Fixtures`（`Editor/Tests/Fixtures/`、テストアセンブリ内）で、正常系・異常系のケースごとのPrefabを`Assets/CVGTestFixtures/`に生成する。ケースごとにBatch Generatorへの読み込み（`BatchGeneratorWindow.OpenWith`）と、NDMFアバタールート付きのテスト用アバターのシーン配置ができ、期待する結果も表示される
 - **ログ接頭辞**: `[Color Variant Generator]`
 
 ### リリースパッケージ
