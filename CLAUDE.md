@@ -59,9 +59,15 @@ Localization層 (Localization.cs — #if CVG_HAS_NDMF で条件分岐)
 両ウィンドウとも**partial class**でUIセクションごとに分割:
 
 - **CreatorWindow** (`Creator/`) — 5ファイル: メインライフサイクル、BasePrefab、MaterialSlots、Preview、Output
-- **BatchGeneratorWindow** (`BatchGenerator/`) — 5ファイル: メインライフサイクル、VariantList、SlotMapping、Matching、Output。マッチング結果の手動修正は`BatchMatchDecisions.cs`の`MatchDecisionSet`で保持し、再マッチングのたびに再適用する
+- **BatchGeneratorWindow** (`BatchGenerator/`) — 6ファイル: メインライフサイクル、VariantList、SlotMapping、Matching、Preview、Output。プレビュー対象の選択ポップアップは`SceneInstancePickerWindow.cs`。マッチング結果の手動修正は`BatchMatchDecisions.cs`の`MatchDecisionSet`で保持し、再マッチングのたびに再適用する
 - **MaterialBrowserPanel** (`Creator/`) — グリッド/リスト切替のマテリアルブラウザー（非同期サムネイル読み込み）
 - **EditorUIUtility** — 共有定数・ユーティリティ（命名テンプレート、重複名解決、パスユーティリティ等）
+
+### NDMFプレビュー (`Editor/Preview/`)
+
+- **BatchPreview** — Batch GeneratorのNDMFプレビューの入口。NDMF呼び出しをすべてラップし（UIコードは`#if CVG_HAS_NDMF`を直接使わない）、NDMFがない場合は何もしない
+- **ColorVariantPreviewFilter / ColorVariantPreviewPlugin** — `#if CVG_HAS_NDMF`。ResolvingフェーズのIRenderFilterで、ほかのNDMFプレビューより上流に適用する。NDMF 1.11で使えるAPIのみ使用（`RenderGroup.WithData`は不可）
+- 対象は、Previewセクションで利用者が指定したシーン上のベースPrefab（またはその派生Variant）のインスタンスだけ。シーン上のものを自動で対象にはしない。衣装専用ではないため、アバタールート配下かどうかは問わない
 
 ### Localization層 (`Editor/Localization/`)
 

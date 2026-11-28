@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Detection compares the color variant's materials (for a Prefab Variant, also its materials before recoloring) with those of the new base Prefab, looking for the same material asset first and then for the same or similar material names (parts shared by the names, such as the outfit or avatar name, are ignored)
   - Color variant slots the correspondence does not use are listed as unmatched in the matching results, so their color is not dropped silently
   - A single warning before generation lists slot order differences awaiting confirmation together with unmatched slots
+- **Batch Generator: NDMF preview** — With NDMF installed, the new Preview section below the variant list shows how each generated Variant will look in the scene. Set the target to an instance of the new base Prefab in the scene (you can also pick one from the ▼ list; it does not need to be inside an avatar), then switch between the color variants and the base (no recoloring) with ◀ ▶. The preview is shown only while the section is open and updates as you adjust matching or slot mapping. It works alongside other NDMF previews (Modular Avatar, TexTransTool, Avatar Optimizer, Meshia, etc.) and never modifies the scene or assets
 
 ### Improved
 
@@ -42,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 検出時は、カラーバリアントのマテリアル（Prefab Variantの場合は色替え前のマテリアルも含む）と新しいベースPrefabのマテリアルを比較し、まず同一のマテリアルアセットを探し、見つからない場合はマテリアル名が同じか似ているかを手がかりに対応付けます（衣装名やアバター名など、名前に共通して含まれる部分は無視されます）
   - 対応付けで使われないカラーバリアント側のスロットは、色が気づかないうちに失われるのを防ぐため、マッチング結果に未マッチとして表示されます
   - 生成前の警告では、確認待ちのスロット順の違いと未マッチのスロットを1つのダイアログにまとめて表示します
+- **Batch Generator: NDMFプレビュー** — NDMFがインストールされている場合、カラーバリアント一覧の直下にある新しい「プレビュー」セクションで、生成されるVariantの見た目をシーン上で確認できるように。表示先には、シーン上にある新しいベースPrefabのインスタンスを指定します（▼の一覧からも選択可能で、アバター配下である必要はありません）。◀ ▶で各カラーバリアントと「ベース」（色替えなし）を切り替えられます。プレビューはセクションを開いている間だけ表示され、マッチングやスロット対応を変更すると自動で更新されます。ほかのNDMFプレビュー（Modular Avatar、TexTransTool、Avatar Optimizer、Meshiaなど）とも併用でき、元のシーンやアセットは変更されません
 
 ### 改善
 

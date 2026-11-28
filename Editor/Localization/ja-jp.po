@@ -515,6 +515,48 @@ msgstr "{0}個のRendererでスロット順の違いが未確認です。確認�
 msgid "batch.warning.continue"
 msgstr "続行しますか？"
 
+msgid "batch.preview"
+msgstr "プレビュー"
+
+msgid "batch.preview.target"
+msgstr "対象"
+
+msgid "batch.preview.target.tooltip"
+msgstr "プレビューを表示する、シーン上のベースPrefabのインスタンス（ベースから派生したVariantのインスタンスも可）"
+
+msgid "batch.preview.pick.tooltip"
+msgstr "シーン上のベースPrefabのインスタンスから選ぶ"
+
+msgid "batch.preview.hint"
+msgstr "シーン上のベースPrefabのインスタンスを指定すると、カラーバリアントをプレビューできます"
+
+msgid "batch.preview.noBase"
+msgstr "先に新しいベースPrefabを設定してください"
+
+msgid "batch.preview.invalidTarget"
+msgstr "シーン上にある、ベースPrefab（またはベースから派生したVariant）のインスタンスを指定してください"
+
+msgid "batch.preview.noInstances"
+msgstr "シーンにベースPrefabのインスタンスが見つかりません"
+
+msgid "batch.preview.targetHidden"
+msgstr "対象が非表示のため、プレビューは表示されません"
+
+msgid "batch.preview.base"
+msgstr "ベース"
+
+#, csharp-format
+msgid "batch.preview.variantOption"
+msgstr "{0}（{1}/{2}）"
+
+msgid "batch.preview.prev.tooltip"
+msgstr "前へ"
+
+msgid "batch.preview.next.tooltip"
+msgstr "次へ"
+
+
+
 
 
 

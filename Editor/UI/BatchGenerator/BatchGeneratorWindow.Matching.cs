@@ -27,7 +27,7 @@ namespace Kanameliser.ColorVariantGenerator
         /// <summary>
         /// Re-scans all variant entries, compares each against the new base prefab using the
         /// active slot mappings, re-applies manual decisions, and rebuilds the aggregated match
-        /// results list and UI.
+        /// results list, the UI and the preview.
         /// </summary>
         private void RunAllMatching()
         {
@@ -58,6 +58,7 @@ namespace Kanameliser.ColorVariantGenerator
             RefreshMatchResultsUI();
             UpdateVariantOverrideLabels();
             UpdateOutputPreview();
+            UpdatePreview();
         }
 
         private void OnMatchDecisionChanged()

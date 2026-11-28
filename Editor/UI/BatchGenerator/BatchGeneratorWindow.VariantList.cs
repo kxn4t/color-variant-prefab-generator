@@ -47,11 +47,13 @@ namespace Kanameliser.ColorVariantGenerator
 
             _variantListSection.Add(variantListWrapper);
 
+            CreatePreviewSection(_variantListSection);
+
             // D&D: accept prefab drops anywhere in the section to add variants
-            // Skip events that originate from child ObjectFields (they handle D&D natively)
+            // Skip events over child ObjectFields (they handle D&D natively) and the Preview section
             _variantListSection.RegisterCallback<DragEnterEvent>(evt =>
             {
-                if (!IsDragTargetingChildObjectField(evt.target) && HasDraggablePrefabs())
+                if (!IsDragOverChildDropTarget(evt.target) && HasDraggablePrefabs())
                 {
                     _variantListSection.AddToClassList("variant-list-section-drag-hover");
                 }
@@ -59,7 +61,7 @@ namespace Kanameliser.ColorVariantGenerator
 
             _variantListSection.RegisterCallback<DragLeaveEvent>(evt =>
             {
-                if (!IsDragTargetingChildObjectField(evt.target))
+                if (!IsDragOverChildDropTarget(evt.target))
                 {
                     _variantListSection.RemoveFromClassList("variant-list-section-drag-hover");
                 }
@@ -73,7 +75,7 @@ namespace Kanameliser.ColorVariantGenerator
 
             _variantListSection.RegisterCallback<DragUpdatedEvent>(evt =>
             {
-                if (!IsDragTargetingChildObjectField(evt.target) && HasDraggablePrefabs())
+                if (!IsDragOverChildDropTarget(evt.target) && HasDraggablePrefabs())
                 {
                     DragAndDrop.visualMode = DragAndDropVisualMode.Link;
                 }
@@ -82,7 +84,7 @@ namespace Kanameliser.ColorVariantGenerator
             _variantListSection.RegisterCallback<DragPerformEvent>(evt =>
             {
                 _variantListSection.RemoveFromClassList("variant-list-section-drag-hover");
-                if (IsDragTargetingChildObjectField(evt.target)) return;
+                if (IsDragOverChildDropTarget(evt.target)) return;
 
                 var prefabs = GetDraggablePrefabs();
                 if (prefabs.Count > 0)
@@ -105,14 +107,15 @@ namespace Kanameliser.ColorVariantGenerator
 
         /// <summary>
         /// Walks up the visual tree from the event target to check if the drag is over a
-        /// child ObjectField. If so, the section-level D&D handler should not interfere.
+        /// child ObjectField, or anywhere in the Preview section (it takes scene instances, not
+        /// variants). If so, the section-level D&D handler should not interfere.
         /// </summary>
-        private bool IsDragTargetingChildObjectField(IEventHandler target)
+        private bool IsDragOverChildDropTarget(IEventHandler target)
         {
             var ve = target as VisualElement;
             while (ve != null && ve != _variantListSection)
             {
-                if (ve is ObjectField) return true;
+                if (ve is ObjectField || ve == _previewFoldout) return true;
                 ve = ve.parent;
             }
             return false;
@@ -206,12 +209,13 @@ namespace Kanameliser.ColorVariantGenerator
                 nameLabel.style.display = DisplayStyle.Flex;
                 editBtn.style.display = DisplayStyle.Flex;
 
-                // The matching results show the name in each variant's header. Rebuild them only on
-                // an actual rename: focus also leaves on a click elsewhere, and rebuilding the
-                // element under that click would swallow it
+                // The matching results and the preview's variant dropdown show the name. Rebuild
+                // them only on an actual rename: focus also leaves on a click elsewhere, and
+                // rebuilding the element under that click would swallow it
                 if (entry.EffectiveVariantName != previousName)
                 {
                     RefreshMatchResultsUI();
+                    RefreshPreviewSection();
                 }
                 UpdateOutputPreview();
             });
@@ -247,6 +251,7 @@ namespace Kanameliser.ColorVariantGenerator
             var removeBtn = new Button(() =>
             {
                 _variantEntries.Remove(entry);
+                if (_previewEntry == entry) _previewEntry = null;
                 _variantListContainer.Remove(row);
                 UpdateVariantListPlaceholder();
                 UpdateVariantRowBorders();

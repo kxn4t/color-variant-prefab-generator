@@ -47,6 +47,9 @@
     padding: 3px 6px;
     border-bottom-width: 1px;
     border-bottom-color: rgba(0, 0, 0, 0.1);
+    /* Reserved so the preview highlight does not shift the row's contents */
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
 }
 
 .variant-row:hover {
@@ -93,6 +96,97 @@
     flex-shrink: 0;
     min-width: 85px;
     -unity-text-align: middle-right;
+}
+
+/* Row of the variant shown in the NDMF preview */
+.variant-row--previewing {
+    border-left-color: rgba(100, 150, 255, 0.9);
+    background-color: rgba(100, 150, 255, 0.08);
+}
+
+/* Preview section (below the variant list) */
+.preview-foldout {
+    margin-top: 6px;
+}
+
+.preview-target-container {
+    flex-direction: row;
+    align-items: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.preview-target-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 0;
+}
+
+/* The picker button is attached to the field, like Modular Avatar's material selector */
+.preview-target-field .unity-base-field__input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* No fixed height: stretched to the field's height by the row container */
+.preview-pick-button {
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 20px;
+    margin: 1px 0 1px -2px;
+    padding: 0 3px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.preview-hint {
+    margin-left: 110px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 11px;
+    white-space: normal;
+}
+
+/* Alerts and status boxes inside the preview section, aligned with the target field */
+.preview-message {
+    margin-left: 110px;
+}
+
+.preview-navigation-row {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 110px;
+}
+
+/* Small icon buttons, like Modular Avatar's quick swap arrows */
+.preview-step-button {
+    width: 18px;
+    height: 18px;
+    margin: 1px;
+    padding: 0;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.preview-step-button--prev {
+    background-image: var(--unity-icons-scroll_left);
+}
+
+.preview-step-button--next {
+    background-image: var(--unity-icons-scroll_right);
+}
+
+.preview-dropdown-slot {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* Default left margin, so the dropdown lines up with the target field above */
+.preview-variant-dropdown {
+    flex-grow: 1;
+    margin-right: 2px;
 }
 
 .variant-remove-button {

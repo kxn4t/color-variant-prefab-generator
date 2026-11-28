@@ -147,9 +147,23 @@ namespace Kanameliser.ColorVariantGenerator
                 w.UpdateOutputPreview();
                 w.UpdateVariantOverrideLabels();
                 w.UpdateVariantRowTooltips();
+                w.RefreshPreviewSection();
                 w._newBasePrefabField.tooltip = Localization.S("batch.basePrefabField.tooltip");
                 EditorUIUtility.RefreshNamingTooltips(w.rootVisualElement);
             });
+        }
+
+        private void OnEnable()
+        {
+            EditorApplication.hierarchyChanged += OnHierarchyChangedForPreview;
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.hierarchyChanged -= OnHierarchyChangedForPreview;
+
+            // Closing the window (or a domain reload) must not leave a preview behind
+            BatchPreview.Clear();
         }
 
         // ────────────────────────────────────────────────
@@ -215,6 +229,7 @@ namespace Kanameliser.ColorVariantGenerator
             }
             _slotMappings.Clear();
             RebuildTargetSlotChoices();
+            OnBaseChangedForPreview();
 
             // Re-run matching for all existing variants
             RunAllMatching();

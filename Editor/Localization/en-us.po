@@ -515,6 +515,48 @@ msgstr "{0} Renderer(s) have an unconfirmed slot order difference and will be ge
 msgid "batch.warning.continue"
 msgstr "Continue?"
 
+msgid "batch.preview"
+msgstr "Preview"
+
+msgid "batch.preview.target"
+msgstr "Target"
+
+msgid "batch.preview.target.tooltip"
+msgstr "Scene instance of the base Prefab to show the preview on (instances of Variants derived from it also work)"
+
+msgid "batch.preview.pick.tooltip"
+msgstr "Pick an instance of the base Prefab in the scene"
+
+msgid "batch.preview.hint"
+msgstr "Set an instance of the base Prefab in the scene to preview the color variants"
+
+msgid "batch.preview.noBase"
+msgstr "Set the new base Prefab first"
+
+msgid "batch.preview.invalidTarget"
+msgstr "Select a scene instance of the base Prefab (or of a Variant derived from it)"
+
+msgid "batch.preview.noInstances"
+msgstr "No instance of the base Prefab was found in the scene"
+
+msgid "batch.preview.targetHidden"
+msgstr "The target is hidden, so the preview is not visible"
+
+msgid "batch.preview.base"
+msgstr "Base"
+
+#, csharp-format
+msgid "batch.preview.variantOption"
+msgstr "{0} ({1}/{2})"
+
+msgid "batch.preview.prev.tooltip"
+msgstr "Previous"
+
+msgid "batch.preview.next.tooltip"
+msgstr "Next"
+
+
+
 
 
 
