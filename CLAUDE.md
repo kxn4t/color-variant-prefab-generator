@@ -24,7 +24,7 @@
 外部ビルドシステムなし — Unity Editorで直接開発する。
 
 - **メニューパス**: `Tools/Color Variant Prefab Generator/Creator` および `Batch Generator`
-- **自動テストなし** — Editor UIを通じた手動検証
+- **テスト** — `Editor/Tests/`にEditModeテスト（Unity Test Runner、`UNITY_INCLUDE_TESTS`時のみコンパイル）。Core層のマッチング・スロット対応の提案と、Batch Generatorの手動修正の適用ロジックが対象。UIは手動検証。テストはリリースパッケージから除外される
 - **ログ接頭辞**: `[Color Variant Generator]`
 
 ### リリースパッケージ
