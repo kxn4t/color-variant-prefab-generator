@@ -12,6 +12,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Improved
+
+- **Batch Generator: Editable matched rows** — Matched rows now have the same target dropdown and Exclude button as unmatched rows, so wrong automatic matches can be fixed
+- **Batch Generator: Manual fixes are kept** — Manual assignments and exclusions now survive re-matching (e.g. adding or removing variants). Each variant's Reset button undoes them all, and excluded slots can be restored one by one
+
+### Fixed
+
+- **Batch Generator: Same-named slots in the target dropdown** — When several target slots had the same display name, picking any of them assigned the last one. Duplicates now show their hierarchy path and are selected correctly, and the list no longer splits into submenus at "/"
+- **Batch Generator: Assigning a slot that is already in use** — Two rows could target the same slot, and only one of the overrides was applied. The row that held the slot now becomes unmatched
+- **Batch Generator: Manually assigned rows** — Manually assigned rows showed `[? → material] (P0)`; they now show the material currently in the target slot and "Manual"
+- **Batch Generator: Expanded sections collapsing** — Sections you expanded in the matching results no longer collapse every time the list refreshes (e.g. after changing an assignment)
+- **Batch Generator: Override count** — Slots left empty (None) in the color variant are no longer counted as overrides even when matched, since they are not applied
+- **Batch Generator: Renamed variants in the matching results** — Editing a variant name now updates the matching results right away instead of at the next refresh
+- **Batch Generator: Missing warning colors in the matching results** — The summary and the variants with unmatched slots were meant to be highlighted in the warning color, but the styles never applied. They now show it, with a ⚠ icon
+
+---
+
+### 改善
+
+- **Batch Generator: マッチ済み行の編集** — マッチ済みの行にも未マッチ行と同じ割り当て先ドロップダウンと「除外」ボタンを追加。自動マッチングの誤りを修正できるように
+- **Batch Generator: 手動修正の保持** — 手動での割り当てと除外が、Variantの追加・削除などで再マッチングしても維持されるように。Variantごとの「リセット」でまとめて取り消せるほか、除外したスロットは「戻す」で個別に戻せます
+
+### 修正
+
+- **Batch Generator: 割り当て先ドロップダウンの同名スロット** — 表示名が同じスロットが複数あると、どれを選んでも最後のスロットが割り当てられていた問題を修正。重複するスロットは階層パス付きで表示されて正しく選択できるようになり、一覧が「/」でサブメニューに分割されることもなくなりました
+- **Batch Generator: 使用中のスロットへの割り当て** — 2つの行が同じスロットを割り当て先にでき、一方のオーバーライドしか適用されなかった問題を修正。先にそのスロットを使っていた行は未マッチに戻ります
+- **Batch Generator: 手動で割り当てた行の表示** — 手動で割り当てた行が`[? → マテリアル] (P0)`と表示されていた問題を修正。割り当て先スロットの現在のマテリアルと「手動」が表示されるようになりました
+- **Batch Generator: 開いていた項目が閉じる** — マッチング結果で開いていた項目が、割り当ての変更などで一覧が更新されるたびに閉じていた問題を修正
+- **Batch Generator: オーバーライド数** — カラーバリアント側でマテリアルが空（None）のスロットは適用されないため、マッチ済みでもオーバーライド数に含めないように
+- **Batch Generator: Variant名の変更がマッチング結果に反映されない** — Variant名を編集すると、次の更新を待たず即座にマッチング結果の表示へ反映されるように
+- **Batch Generator: マッチング結果の警告色** — 未マッチがある場合のサマリーとVariant見出しに警告色が適用されていなかった問題を修正。⚠アイコンもあわせて表示されます
+
 ## [0.4.1] - 2026-09-28
 
 ### Fixed

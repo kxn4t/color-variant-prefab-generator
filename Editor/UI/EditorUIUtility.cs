@@ -111,6 +111,29 @@ namespace Kanameliser.ColorVariantGenerator
         }
 
         /// <summary>
+        /// Makes text safe for a dropdown menu item. Editor menus split items at '/' into
+        /// submenus, so slashes are replaced with a look-alike (U+2215 DIVISION SLASH).
+        /// </summary>
+        public static string ToMenuItemText(string text) => text?.Replace('/', '\u2215');
+
+        /// <summary>
+        /// Creates a PopupField over int choices with <paramref name="value"/> selected.
+        /// <c>new PopupField&lt;int&gt;(choices, x, ...)</c> must not be used for this: with T = int the
+        /// overload taking a choice index wins over the one taking a value, so the selection would
+        /// be off whenever values and indices differ (e.g. choices starting with -1).
+        /// Falls back to the first choice when <paramref name="value"/> is not in the list.
+        /// </summary>
+        public static PopupField<int> CreateIntPopupField(
+            List<int> choices,
+            int value,
+            Func<int, string> formatSelectedValueCallback,
+            Func<int, string> formatListItemCallback)
+        {
+            int index = Math.Max(0, choices.IndexOf(value));
+            return new PopupField<int>(choices, index, formatSelectedValueCallback, formatListItemCallback);
+        }
+
+        /// <summary>
         /// Normalizes path separators to forward slashes for Unity asset paths.
         /// </summary>
         public static string NormalizePath(string path)

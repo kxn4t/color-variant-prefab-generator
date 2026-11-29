@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine.UIElements;
@@ -6,13 +7,24 @@ namespace Kanameliser.ColorVariantGenerator
 {
     internal partial class BatchGeneratorWindow
     {
+        /// <summary>Dropdown value meaning "no target slot".</summary>
+        private const int UnmatchedChoice = -1;
+
+        // Target slot dropdown model: indices into _newBaseSlots (plus UnmatchedChoice).
+        // Indices rather than display strings keep same-named Renderers distinguishable.
+        private readonly List<int> _targetSlotChoices = new List<int> { UnmatchedChoice };
+        private string[] _targetSlotLabels = Array.Empty<string>();
+
+        private FoldoutMemory _summaryFoldout;
+        private bool _summaryHasWarning;
+
         // ────────────────────────────────────────────────
         // Matching
         // ────────────────────────────────────────────────
 
         /// <summary>
         /// Re-scans all variant entries, compares each against the new base prefab,
-        /// and rebuilds the aggregated match results list and UI.
+        /// re-applies manual decisions, and rebuilds the aggregated match results list and UI.
         /// </summary>
         private void RunAllMatching()
         {
@@ -25,6 +37,7 @@ namespace Kanameliser.ColorVariantGenerator
 
                 var sourceSlots = PrefabScanner.ScanRenderers(entry.variantPrefab);
                 entry.matchResults = RendererMatcher.CompareRenderers(sourceSlots, _newBaseSlots);
+                entry.decisions.Apply(entry.matchResults, _newBaseSlots);
                 _allMatchResults.AddRange(entry.matchResults);
             }
 
@@ -32,6 +45,48 @@ namespace Kanameliser.ColorVariantGenerator
             UpdateVariantOverrideLabels();
             UpdateOutputPreview();
         }
+
+        private void OnMatchDecisionChanged()
+        {
+            RunAllMatching();
+            UpdateGenerateButtonState();
+        }
+
+        /// <summary>
+        /// Rebuilds the target slot dropdown labels for the current base prefab. Slots whose
+        /// display name collides with another slot fall back to the full hierarchy path.
+        /// </summary>
+        private void RebuildTargetSlotChoices()
+        {
+            _targetSlotChoices.Clear();
+            _targetSlotChoices.Add(UnmatchedChoice);
+
+            var displayNameCounts = _newBaseSlots
+                .GroupBy(s => s.identifier.DisplayName)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            _targetSlotLabels = new string[_newBaseSlots.Count];
+            for (int i = 0; i < _newBaseSlots.Count; i++)
+            {
+                var slot = _newBaseSlots[i];
+                var id = slot.identifier;
+                string name = displayNameCounts[id.DisplayName] > 1 && !string.IsNullOrEmpty(id.rendererPath)
+                    ? $"{id.rendererPath}/{id.slotIndex}"
+                    : id.DisplayName;
+                _targetSlotLabels[i] = $"{name} [{slot.baseMaterial?.name ?? "None"}]";
+                _targetSlotChoices.Add(i);
+            }
+        }
+
+        private string FormatTargetSlotChoice(int index)
+        {
+            if (index >= 0 && index < _targetSlotLabels.Length) return _targetSlotLabels[index];
+            return Localization.S("batch.matching.unmatchedChoice");
+        }
+
+        /// <summary>Prefixes a foldout title with the warning icon when it needs attention.</summary>
+        private static string WithWarningIcon(string text, bool warning) =>
+            warning ? $"{EditorUIUtility.Warning} {text}" : text;
 
         private void UpdateVariantOverrideLabels()
         {
@@ -44,7 +99,7 @@ namespace Kanameliser.ColorVariantGenerator
 
                 if (entry.matchResults != null && entry.matchResults.Count > 0)
                 {
-                    int count = entry.matchResults.Count(r => r.targetSlot != null);
+                    int count = entry.matchResults.Count(IsAppliedOverride);
                     overrideLabel.text = Localization.S("batch.variantList.overrides", count);
                     overrideLabel.tooltip = Localization.S("batch.variantList.overridesTooltip", count);
                 }
@@ -64,8 +119,12 @@ namespace Kanameliser.ColorVariantGenerator
         //   "No matching results yet..." (empty label, shown when no results)
         //   ▶ "N/M variants fully matched" (summary foldout, hidden when no results, auto-expand when unmatched)
         //     ▶ "{variantName} (N/M matched)" (per-variant foldout)
+        //       "N manual change(s) [Reset]" (only when the variant has manual decisions)
         //       ⚠ Unmatched (N) + unmatched rows (if any)
         //       ▶ Matched (N) sub-foldout (only when mixed; all-matched shows rows directly)
+        //       ▶ Excluded (N) sub-foldout (only when rows were excluded)
+        //
+        // Foldout states are remembered across rebuilds (see FoldoutMemory).
         // ────────────────────────────────────────────────
 
         private void CreateMatchResultsSection(VisualElement container)
@@ -87,6 +146,12 @@ namespace Kanameliser.ColorVariantGenerator
             _matchResultsFoldout = new Foldout { value = false };
             _matchResultsFoldout.AddToClassList("match-results-foldout");
             _matchResultsFoldout.style.display = DisplayStyle.None;
+            // Nested foldouts bubble their ChangeEvent<bool> up here, so only react to our own
+            _matchResultsFoldout.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target != _matchResultsFoldout) return;
+                _summaryFoldout.Remember(evt.newValue, _summaryHasWarning);
+            });
             section.Add(_matchResultsFoldout);
 
             _matchResultsContainer = new VisualElement();
@@ -100,8 +165,9 @@ namespace Kanameliser.ColorVariantGenerator
         {
             _matchResultsContainer.Clear();
 
+            // Keep variants whose rows were all excluded, so the exclusions can still be restored
             var variantsWithResults = _variantEntries
-                .Where(e => e.matchResults != null && e.matchResults.Count > 0)
+                .Where(e => e.matchResults != null && (e.matchResults.Count > 0 || e.decisions.Count > 0))
                 .ToList();
 
             if (variantsWithResults.Count == 0)
@@ -120,8 +186,10 @@ namespace Kanameliser.ColorVariantGenerator
                 e.matchResults.All(r => r.targetSlot != null));
 
             bool hasUnmatched = fullyMatchedVariants < totalVariants;
-            _matchResultsFoldout.text = Localization.S("batch.matching.summary", fullyMatchedVariants, totalVariants);
-            _matchResultsFoldout.value = hasUnmatched;
+            _summaryHasWarning = hasUnmatched;
+            _matchResultsFoldout.text = WithWarningIcon(
+                Localization.S("batch.matching.summary", fullyMatchedVariants, totalVariants), hasUnmatched);
+            _matchResultsFoldout.SetValueWithoutNotify(_summaryFoldout.Resolve(hasUnmatched, hasUnmatched));
             if (hasUnmatched)
                 _matchResultsFoldout.AddToClassList("match-summary-warning");
             else
@@ -145,24 +213,81 @@ namespace Kanameliser.ColorVariantGenerator
             if (string.IsNullOrEmpty(variantName)) variantName = Localization.S("batch.matching.unnamed");
 
             // Auto-expand foldout when there are unmatched items to draw attention
+            bool warning = !isFullyMatched;
             var foldout = new Foldout
             {
-                text = Localization.S("batch.matching.variantSummary", variantName, matched, total),
-                value = !isFullyMatched
+                text = WithWarningIcon(Localization.S("batch.matching.variantSummary", variantName, matched, total), warning),
+                value = entry.groupFoldout.Resolve(warning, warning)
             };
             foldout.AddToClassList("variant-match-foldout");
-            if (!isFullyMatched)
+            if (warning)
                 foldout.AddToClassList("variant-match-foldout--warning");
+            foldout.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target != foldout) return;
+                entry.groupFoldout.Remember(evt.newValue, warning);
+            });
 
-            AddUnmatchedSection(foldout, entry.matchResults);
-            AddMatchedSection(foldout, entry.matchResults, isFullyMatched);
+            AddManualChangesRow(foldout, entry);
+            AddUnmatchedSection(foldout, entry);
+            AddMatchedSection(foldout, entry, isFullyMatched);
+            AddExcludedSection(foldout, entry);
+            RemoveTrailingRowBorder(foldout);
 
             return foldout;
         }
 
-        private void AddUnmatchedSection(Foldout foldout, List<RendererMatchResult> matchResults)
+        /// <summary>
+        /// Drops the bottom border of the last match row in a variant group, following nested
+        /// sub-foldouts (Matched / Excluded), so it does not double up with the group's separator.
+        /// </summary>
+        private static void RemoveTrailingRowBorder(Foldout foldout)
         {
-            var unmatchedResults = matchResults.Where(r => r.targetSlot == null).ToList();
+            var content = foldout.contentContainer;
+            while (content.childCount > 0)
+            {
+                var last = content[content.childCount - 1];
+                if (last is Foldout nested)
+                {
+                    content = nested.contentContainer;
+                    continue;
+                }
+
+                if (last.ClassListContains("match-row"))
+                    last.style.borderBottomWidth = 0;
+                return;
+            }
+        }
+
+        private void AddManualChangesRow(Foldout foldout, VariantEntry entry)
+        {
+            if (entry.decisions.Count == 0) return;
+
+            var row = new VisualElement();
+            row.AddToClassList("manual-changes-row");
+
+            var label = new Label(Localization.S("batch.matching.manualChanges", entry.decisions.Count));
+            label.AddToClassList("manual-changes-label");
+            row.Add(label);
+
+            var resetBtn = new Button(() =>
+            {
+                entry.decisions.Clear();
+                OnMatchDecisionChanged();
+            })
+            {
+                text = Localization.S("batch.matching.resetManual"),
+                tooltip = Localization.S("batch.matching.resetManualTooltip")
+            };
+            resetBtn.AddToClassList("match-row-button");
+            row.Add(resetBtn);
+
+            foldout.Add(row);
+        }
+
+        private void AddUnmatchedSection(Foldout foldout, VariantEntry entry)
+        {
+            var unmatchedResults = entry.matchResults.Where(r => r.targetSlot == null).ToList();
             if (unmatchedResults.Count == 0) return;
 
             var unmatchedHeader = new Label($"{EditorUIUtility.Warning} {Localization.S("batch.matching.unmatched", unmatchedResults.Count)}");
@@ -171,13 +296,13 @@ namespace Kanameliser.ColorVariantGenerator
 
             foreach (var result in unmatchedResults)
             {
-                foldout.Add(CreateUnmatchedRow(result));
+                foldout.Add(CreateUnmatchedRow(entry, result));
             }
         }
 
-        private void AddMatchedSection(Foldout foldout, List<RendererMatchResult> matchResults, bool isFullyMatched)
+        private void AddMatchedSection(Foldout foldout, VariantEntry entry, bool isFullyMatched)
         {
-            var matchedResults = matchResults.Where(r => r.targetSlot != null).ToList();
+            var matchedResults = entry.matchResults.Where(r => r.targetSlot != null).ToList();
             if (matchedResults.Count == 0) return;
 
             if (isFullyMatched)
@@ -185,7 +310,7 @@ namespace Kanameliser.ColorVariantGenerator
                 // All matched — show rows directly without sub-foldout
                 foreach (var result in matchedResults)
                 {
-                    foldout.Add(CreateMatchedRow(result));
+                    foldout.Add(CreateMatchedRow(entry, result));
                 }
             }
             else
@@ -194,20 +319,50 @@ namespace Kanameliser.ColorVariantGenerator
                 var matchedFoldout = new Foldout
                 {
                     text = Localization.S("batch.matching.matched", matchedResults.Count),
-                    value = false
+                    value = entry.matchedFoldout.Resolve(false, false)
                 };
                 matchedFoldout.AddToClassList("matched-foldout");
+                matchedFoldout.RegisterValueChangedCallback(evt =>
+                {
+                    if (evt.target != matchedFoldout) return;
+                    entry.matchedFoldout.Remember(evt.newValue, false);
+                });
 
                 foreach (var result in matchedResults)
                 {
-                    matchedFoldout.Add(CreateMatchedRow(result));
+                    matchedFoldout.Add(CreateMatchedRow(entry, result));
                 }
 
                 foldout.Add(matchedFoldout);
             }
         }
 
-        private VisualElement CreateUnmatchedRow(RendererMatchResult result)
+        private void AddExcludedSection(Foldout foldout, VariantEntry entry)
+        {
+            var excluded = entry.decisions.Excluded.ToList();
+            if (excluded.Count == 0) return;
+
+            var excludedFoldout = new Foldout
+            {
+                text = Localization.S("batch.matching.excluded", excluded.Count),
+                value = entry.excludedFoldout.Resolve(false, false)
+            };
+            excludedFoldout.AddToClassList("excluded-foldout");
+            excludedFoldout.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target != excludedFoldout) return;
+                entry.excludedFoldout.Remember(evt.newValue, false);
+            });
+
+            foreach (var decision in excluded)
+            {
+                excludedFoldout.Add(CreateExcludedRow(entry, decision));
+            }
+
+            foldout.Add(excludedFoldout);
+        }
+
+        private VisualElement CreateUnmatchedRow(VariantEntry entry, RendererMatchResult result)
         {
             var row = new VisualElement();
             row.AddToClassList("match-row");
@@ -222,66 +377,14 @@ namespace Kanameliser.ColorVariantGenerator
             arrow.AddToClassList("match-arrow");
             row.Add(arrow);
 
-            // Dropdown to manually assign a target slot from the new base prefab.
-            // Populated with all available target slots so the user can fix unmatched items.
-            var dropdown = new PopupField<string>();
-            dropdown.AddToClassList("match-target-dropdown");
-
-            var targetChoices = new List<string> { Localization.S("batch.matching.unmatchedChoice") };
-            var targetSlotMap = new Dictionary<string, MaterialSlotIdentifier>();
-
-            foreach (var slot in _newBaseSlots)
-            {
-                string display = $"{slot.identifier.DisplayName} [{slot.baseMaterial?.name ?? "None"}]";
-                targetChoices.Add(display);
-                targetSlotMap[display] = slot.identifier;
-            }
-
-            dropdown.choices = targetChoices;
-            dropdown.value = targetChoices[0];
-
-            var capturedResult = result;
-            dropdown.RegisterValueChangedCallback(evt =>
-            {
-                if (targetSlotMap.TryGetValue(evt.newValue, out var targetSlot))
-                {
-                    capturedResult.targetSlot = targetSlot;
-                    capturedResult.matchPriority = 0; // Manual match
-                }
-                else
-                {
-                    capturedResult.targetSlot = null;
-                }
-                RefreshMatchResultsUI();
-                UpdateGenerateButtonState();
-            });
-            row.Add(dropdown);
-
-            // Exclude button
-            var excludeBtn = new Button(() =>
-            {
-                _allMatchResults.Remove(capturedResult);
-
-                // Also remove from the variant entry
-                foreach (var entry in _variantEntries)
-                {
-                    entry.matchResults?.Remove(capturedResult);
-                }
-
-                RefreshMatchResultsUI();
-                UpdateGenerateButtonState();
-            })
-            {
-                text = Localization.S("batch.matching.exclude"),
-                tooltip = Localization.S("batch.matching.excludeTooltip")
-            };
-            excludeBtn.AddToClassList("match-exclude-button");
-            row.Add(excludeBtn);
+            // Dropdown to manually assign a target slot from the new base prefab
+            row.Add(CreateTargetSlotDropdown(entry, result));
+            row.Add(CreateExcludeButton(entry, result));
 
             return row;
         }
 
-        private VisualElement CreateMatchedRow(RendererMatchResult result)
+        private VisualElement CreateMatchedRow(VariantEntry entry, RendererMatchResult result)
         {
             var row = new VisualElement();
             row.AddToClassList("match-row");
@@ -295,18 +398,95 @@ namespace Kanameliser.ColorVariantGenerator
             arrow.AddToClassList("match-arrow");
             row.Add(arrow);
 
-            var targetLabel = new Label(result.targetSlot?.DisplayName ?? "?");
-            targetLabel.AddToClassList("match-target-label");
-            row.Add(targetLabel);
+            // Matched rows stay editable so wrong automatic matches (e.g. a P5 similar name) can be fixed
+            row.Add(CreateTargetSlotDropdown(entry, result));
 
             // Show material change and match priority (P1=exact path, P2=depth+name, P3=name, P4=case-insensitive, P5=similar name)
             string baseName = result.targetBaseMaterial?.name ?? "?";
             string overrideName = result.overrideMaterial?.name ?? "?";
-            var materialLabel = new Label($"[{baseName} {EditorUIUtility.Arrow} {overrideName}] (P{result.matchPriority})");
+            string priority = result.matchPriority > 0
+                ? $"P{result.matchPriority}"
+                : Localization.S("batch.matching.manual");
+            var materialLabel = new Label($"[{baseName} {EditorUIUtility.Arrow} {overrideName}] ({priority})");
             materialLabel.AddToClassList("match-priority-label");
             row.Add(materialLabel);
 
+            row.Add(CreateExcludeButton(entry, result));
+
             return row;
+        }
+
+        private VisualElement CreateExcludedRow(VariantEntry entry, MatchDecision decision)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("match-row");
+            row.AddToClassList("match-row-excluded");
+
+            var sourceLabel = new Label($"{decision.sourceSlot.DisplayName} ({decision.overrideMaterial?.name ?? "?"})");
+            sourceLabel.AddToClassList("match-source-label");
+            row.Add(sourceLabel);
+
+            var restoreBtn = new Button(() =>
+            {
+                entry.decisions.Remove(decision.sourceSlot);
+                OnMatchDecisionChanged();
+            })
+            {
+                text = Localization.S("batch.matching.restore"),
+                tooltip = Localization.S("batch.matching.restoreTooltip")
+            };
+            restoreBtn.AddToClassList("match-row-button");
+            row.Add(restoreBtn);
+
+            return row;
+        }
+
+        private PopupField<int> CreateTargetSlotDropdown(VariantEntry entry, RendererMatchResult result)
+        {
+            int currentIndex = result.targetSlot != null
+                ? _newBaseSlots.FindIndex(s => s.identifier.Equals(result.targetSlot))
+                : UnmatchedChoice;
+
+            var dropdown = EditorUIUtility.CreateIntPopupField(
+                _targetSlotChoices, currentIndex, FormatTargetSlotChoice,
+                i => EditorUIUtility.ToMenuItemText(FormatTargetSlotChoice(i)));
+            dropdown.AddToClassList("match-target-dropdown");
+
+            var sourceSlot = result.sourceSlot;
+            dropdown.RegisterValueChangedCallback(evt =>
+            {
+                entry.decisions.Set(evt.newValue == UnmatchedChoice
+                    ? new MatchDecision { sourceSlot = sourceSlot, kind = MatchDecisionKind.Unassign }
+                    : new MatchDecision
+                    {
+                        sourceSlot = sourceSlot,
+                        kind = MatchDecisionKind.Assign,
+                        targetSlot = _newBaseSlots[evt.newValue].identifier
+                    });
+                OnMatchDecisionChanged();
+            });
+
+            return dropdown;
+        }
+
+        private Button CreateExcludeButton(VariantEntry entry, RendererMatchResult result)
+        {
+            var excludeBtn = new Button(() =>
+            {
+                entry.decisions.Set(new MatchDecision
+                {
+                    sourceSlot = result.sourceSlot,
+                    kind = MatchDecisionKind.Exclude,
+                    overrideMaterial = result.overrideMaterial
+                });
+                OnMatchDecisionChanged();
+            })
+            {
+                text = Localization.S("batch.matching.exclude"),
+                tooltip = Localization.S("batch.matching.excludeTooltip")
+            };
+            excludeBtn.AddToClassList("match-row-button");
+            return excludeBtn;
         }
     }
 }
