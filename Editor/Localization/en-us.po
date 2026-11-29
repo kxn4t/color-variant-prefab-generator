@@ -235,6 +235,9 @@ msgstr "Strict Mode"
 msgid "creator.strictIndicator:tooltip"
 msgstr "Only material overrides will be saved. Structural changes on the Hierarchy instance are ignored. Change via Options menu."
 
+msgid "creator.options"
+msgstr "Options:"
+
 msgid "creator.standard.includePropertyChanges"
 msgstr "Include Transform/component changes"
 

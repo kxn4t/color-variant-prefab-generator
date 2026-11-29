@@ -65,7 +65,7 @@ Color Variant Prefab Generatorのプロダクト仕様書。UIの構成と期待
 
 ### 生成モード（Standard / Strict）
 
-CV Creatorは2つの生成モードを持ち、Base Prefabフィールド横のOptionsメニュー (▼) の「Strict Mode (Material Only)」チェックボックスで切り替える。選択は`EditorPrefs`に保存される。デフォルトは **Standard** モード。
+CV Creatorは2つの生成モードを持ち、Base Prefabフィールド横のOptionsメニュー (⋮) の「Strict Mode (Material Only)」チェックボックスで切り替える。選択は`EditorPrefs`に保存される。デフォルトは **Standard** モード。
 
 | モード | 保存される内容 |
 |---|---|
@@ -75,7 +75,7 @@ CV Creatorは2つの生成モードを持ち、Base Prefabフィールド横のO
 **Standardモード固有のUI**:
 
 - 追加したGameObject配下のRendererは、スロットUIの末尾に追加オブジェクト用の専用セクションとして表示され、ベースPrefabには存在しないスロットにもオーバーライドを割り当てられる
-- Outputセクション内に「Include Transform/component changes」チェックボックスが表示され、有効時はHierarchyインスタンスをそのままPrefab Variantとして保存する経路に切り替わる（デフォルトOFF）
+- Outputセクション内に「Options:」の行（Batch Generatorのオプション行と同じ並び：チェックボックス、文言の順）として「Include Transform/component changes」チェックボックスが表示され、有効時はHierarchyインスタンスをそのままPrefab Variantとして保存する経路に切り替わる（デフォルトOFF）
 - 構造変更のみで生成可能（マテリアルオーバーライド0件でも、構造変更があれば警告ダイアログなしで生成される）
 
 **Strictモード固有のUI**:
@@ -97,7 +97,7 @@ CV Creatorは2つの生成モードを持ち、Base Prefabフィールド横のO
 - **Projectアセット** — Sceneプレビューが行えないため
 - **Prefabインスタンス内部の通常GameObject** — Variant生成は常にPrefabインスタンスのルートを前提とするため
 
-**Optionsメニュー (▼)**: ObjectFieldの右に配置。「Import from Prefab」機能と「Strict Mode (Material Only)」トグルへのアクセスを提供。
+**Optionsメニュー (⋮)**: ObjectFieldの右に配置。「Import from Prefab」機能と「Strict Mode (Material Only)」トグルへのアクセスを提供。
 
 ### マテリアルブラウザー
 
@@ -197,11 +197,11 @@ Material Slots (5 materials, 12 slots)              [通常 | 一括]
 
 ### Prefabからのインポート
 
-既存Prefabからマテリアル設定をCV Creatorに読み込む機能。Base PrefabフィールドのOptionsメニュー (▼) からアクセス。
+既存Prefabからマテリアル設定をCV Creatorに読み込む機能。Base PrefabフィールドのOptionsメニュー (⋮) からアクセス。
 
 ```
 Base Prefab (Hierarchy Instance)
-[ObjectField                       ] [▼]
+[ObjectField                       ] [⋮]
 
 ┌─ Import from Prefab ──────────────────────────────┐
 │ "Set a Base Prefab first to enable import."       │  ← Base Prefab未設定時

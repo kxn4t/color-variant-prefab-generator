@@ -272,8 +272,13 @@
     margin-left: 4px;
     flex-shrink: 0;
     padding: 0;
-    -unity-text-align: middle-center;
-    font-size: 10px;
+    align-items: center;
+    justify-content: center;
+}
+
+.options-button__icon {
+    width: 16px;
+    height: 16px;
 }
 
 /* Import from Prefab section */
@@ -567,13 +572,3 @@
 }
 
 /* Standard mode: option toggles (in Output section) */
-.standard-options-container {
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top-width: 1px;
-    border-top-color: rgba(0, 0, 0, 0.2);
-}
-
-.standard-option-toggle {
-    margin-bottom: 2px;
-}

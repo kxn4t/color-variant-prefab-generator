@@ -81,13 +81,13 @@ It is also convenient for the task of assigning materials to models.
 
 > **Variant Parent:** When the base Prefab is a nested Variant (e.g., Base → Black), a **Variant Parent** dropdown appears in Output Settings. You can choose which ancestor to use as the parent for the generated Variant. This is useful for creating sibling Variants (e.g., making "Red" a direct child of "Base" instead of "Black"). In Standard mode, this is locked to the direct parent.
 
-> **Import from Prefab:** You can also load material configurations from an existing Prefab via the options menu (▼) on the Base Prefab field. Material differences are automatically detected and populated into the override slots.
+> **Import from Prefab:** You can also load material configurations from an existing Prefab via the options menu (⋮) on the Base Prefab field. Material differences are automatically detected and populated into the override slots.
 
 > **Folder Assignment:** You can also assign Output Path and Material Folder by dragging and dropping a folder from the Project window.
 
 #### Generation Modes (Standard / Strict)
 
-CV Creator has two generation modes, toggled via the options menu (▼) on the Base Prefab field. The default is **Standard**.
+CV Creator has two generation modes, toggled via the options menu (⋮) on the Base Prefab field. The default is **Standard**.
 
 | Mode | What's saved |
 |---|---|

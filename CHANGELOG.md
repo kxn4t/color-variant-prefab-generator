@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Batch Generator: Editable matched rows** — Matched rows now have the same target dropdown and Exclude button as unmatched rows, so wrong automatic matches can be fixed
 - **Batch Generator: Manual fixes are kept** — Manual assignments and exclusions now survive re-matching (e.g. adding or removing variants). Each variant's Reset button undoes them all, and excluded slots can be restored one by one
+- **CV Creator: Clearer options** — The options button next to the Base Prefab field now shows Unity's ⋮ menu icon instead of ▼, and the "Include Transform/component changes" checkbox moved to an "Options:" row laid out like the Batch Generator's
 
 ### Fixed
 
@@ -49,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Batch Generator: マッチ済み行の編集** — マッチ済みの行にも未マッチ行と同じ割り当て先ドロップダウンと「除外」ボタンを追加。自動マッチングの誤りを修正できるように
 - **Batch Generator: 手動修正の保持** — 手動での割り当てと除外が、Variantの追加・削除などで再マッチングしても維持されるように。Variantごとの「リセット」でまとめて取り消せるほか、除外したスロットは「戻す」で個別に戻せます
+- **CV Creator: オプションの表示** — ベースPrefabフィールド横のオプションボタンのアイコンを、▼からUnity標準のメニューアイコン（⋮）に変更。「Transform/コンポーネントの変更を含める」のチェックボックスは、Batch Generatorと同じレイアウトの「オプション:」の行に移動しました
 
 ### 修正
 

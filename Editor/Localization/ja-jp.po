@@ -235,6 +235,9 @@ msgstr "Strictモード"
 msgid "creator.strictIndicator:tooltip"
 msgstr "マテリアルオーバーライドのみが保存されます。Hierarchyインスタンス上の構造変更は無視されます。オプションメニューから変更できます。"
 
+msgid "creator.options"
+msgstr "オプション:"
+
 msgid "creator.standard.includePropertyChanges"
 msgstr "Transform/コンポーネントの変更を含める"
 
