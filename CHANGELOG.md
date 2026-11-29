@@ -12,10 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Batch Generator: Slot mapping** — When the material slot order differs between the color variants and the new base Prefab, the Batch Generator now detects it and suggests a slot correspondence in the new Slot Mapping section. Apply the suggestion, keep index order (slots with the same number are paired), or adjust it yourself; the setting applies to all color variants. Previously, slots were always paired by index, so a color could silently land on the wrong part
+  - Detection compares the color variant's materials (for a Prefab Variant, also its materials before recoloring) with those of the new base Prefab, looking for the same material asset first and then for the same or similar material names (parts shared by the names, such as the outfit or avatar name, are ignored)
+  - Color variant slots the correspondence does not use are listed as unmatched in the matching results, so their color is not dropped silently
+  - A single warning before generation lists slot order differences awaiting confirmation together with unmatched slots
+- **Batch Generator: NDMF preview** — With NDMF installed, the new Preview section below the variant list shows how each generated Variant will look in the scene. Set the target to an instance of the new base Prefab in the scene (you can also pick one from the ▼ list; it does not need to be inside an avatar), then switch between the color variants and the base (no recoloring) with ◀ ▶. The preview is shown only while the section is open and updates as you adjust matching or slot mapping. It works alongside other NDMF previews (Modular Avatar, TexTransTool, Avatar Optimizer, Meshia, etc.) and never modifies the scene or assets
+
 ### Improved
 
 - **Batch Generator: Editable matched rows** — Matched rows now have the same target dropdown and Exclude button as unmatched rows, so wrong automatic matches can be fixed
 - **Batch Generator: Manual fixes are kept** — Manual assignments and exclusions now survive re-matching (e.g. adding or removing variants). Each variant's Reset button undoes them all, and excluded slots can be restored one by one
+- **CV Creator: Clearer options** — The options button next to the Base Prefab field now shows Unity's ⋮ menu icon instead of ▼, and the "Include Transform/component changes" checkbox moved to an "Options:" row laid out like the Batch Generator's
 
 ### Fixed
 
@@ -29,10 +38,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### 追加
+
+- **Batch Generator: スロット対応** — カラーバリアントと新しいベースPrefabでマテリアルスロットの順番が異なる場合、その違いを検出して新しい「スロット対応」セクションで対応付けを提案するように。提案を適用する、インデックス順（同じ番号のスロット同士）のままにする、手動で調整する、のいずれかを選べます。設定はすべてのカラーバリアントに共通で適用されます。従来は常に同じ番号のスロット同士が対応付けられていたため、警告なしに別の部位へ色が割り当てられることがありました
+  - 検出時は、カラーバリアントのマテリアル（Prefab Variantの場合は色替え前のマテリアルも含む）と新しいベースPrefabのマテリアルを比較し、まず同一のマテリアルアセットを探し、見つからない場合はマテリアル名が同じか似ているかを手がかりに対応付けます（衣装名やアバター名など、名前に共通して含まれる部分は無視されます）
+  - 対応付けで使われないカラーバリアント側のスロットは、色が気づかないうちに失われるのを防ぐため、マッチング結果に未マッチとして表示されます
+  - 生成前の警告では、確認待ちのスロット順の違いと未マッチのスロットを1つのダイアログにまとめて表示します
+- **Batch Generator: NDMFプレビュー** — NDMFがインストールされている場合、カラーバリアント一覧の直下にある新しい「プレビュー」セクションで、生成されるVariantの見た目をシーン上で確認できるように。表示先には、シーン上にある新しいベースPrefabのインスタンスを指定します（▼の一覧からも選択可能で、アバター配下である必要はありません）。◀ ▶で各カラーバリアントと「ベース」（色替えなし）を切り替えられます。プレビューはセクションを開いている間だけ表示され、マッチングやスロット対応を変更すると自動で更新されます。ほかのNDMFプレビュー（Modular Avatar、TexTransTool、Avatar Optimizer、Meshiaなど）とも併用でき、元のシーンやアセットは変更されません
+
 ### 改善
 
 - **Batch Generator: マッチ済み行の編集** — マッチ済みの行にも未マッチ行と同じ割り当て先ドロップダウンと「除外」ボタンを追加。自動マッチングの誤りを修正できるように
 - **Batch Generator: 手動修正の保持** — 手動での割り当てと除外が、Variantの追加・削除などで再マッチングしても維持されるように。Variantごとの「リセット」でまとめて取り消せるほか、除外したスロットは「戻す」で個別に戻せます
+- **CV Creator: オプションの表示** — ベースPrefabフィールド横のオプションボタンのアイコンを、▼からUnity標準のメニューアイコン（⋮）に変更。「Transform/コンポーネントの変更を含める」のチェックボックスは、Batch Generatorと同じレイアウトの「オプション:」の行に移動しました
 
 ### 修正
 

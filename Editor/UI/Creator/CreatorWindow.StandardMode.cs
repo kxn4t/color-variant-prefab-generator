@@ -11,6 +11,7 @@ namespace Kanameliser.ColorVariantGenerator
         // ────────────────────────────────────────────────
 
         private Toggle _includePropertyChangesToggle;
+        private Label _includePropertyChangesLabel;
         private VisualElement _standardOptionsContainer;
         private Label _strictIndicatorLabel;
 
@@ -42,29 +43,41 @@ namespace Kanameliser.ColorVariantGenerator
         }
 
         /// <summary>
-        /// Creates the Standard mode option toggle inside the Output section.
-        /// Shows "Include Transform/component changes" checkbox.
-        /// Hidden in Strict mode.
+        /// Creates the Standard mode option row inside the Output section:
+        /// "Options: [ ] Include Transform/component changes", laid out like the Batch Generator's
+        /// option row (row label, checkbox, then a clickable text). Hidden in Strict mode.
         /// </summary>
         private void CreateStandardModeOptions(VisualElement outputSection)
         {
             _standardOptionsContainer = new VisualElement();
-            _standardOptionsContainer.AddToClassList("standard-options-container");
+            _standardOptionsContainer.AddToClassList("output-row");
             _standardOptionsContainer.style.display = _creatorMode == CreatorMode.Standard
                 ? DisplayStyle.Flex : DisplayStyle.None;
 
-            _includePropertyChangesToggle = new Toggle(
-                Localization.S("creator.standard.includePropertyChanges"));
+            var rowLabel = new Label("creator.options");
+            rowLabel.AddToClassList("output-label");
+            rowLabel.AddToClassList("ndmf-tr");
+            _standardOptionsContainer.Add(rowLabel);
+
+            string tooltip = Localization.S("creator.standard.includePropertyChanges:tooltip");
+            _includePropertyChangesToggle = new Toggle { tooltip = tooltip };
+            _includePropertyChangesToggle.labelElement.style.display = DisplayStyle.None;
+            _includePropertyChangesToggle.style.flexShrink = 0;
             _includePropertyChangesToggle.value = EditorPrefs.GetBool(IncludePropertyChangesKey, false);
-            _includePropertyChangesToggle.tooltip =
-                Localization.S("creator.standard.includePropertyChanges:tooltip");
-            _includePropertyChangesToggle.AddToClassList("standard-option-toggle");
             _includePropertyChangesToggle.RegisterValueChangedCallback(evt =>
             {
                 EditorPrefs.SetBool(IncludePropertyChangesKey, evt.newValue);
                 ApplyVariantParentLockState();
             });
             _standardOptionsContainer.Add(_includePropertyChangesToggle);
+
+            _includePropertyChangesLabel = new Label(Localization.S("creator.standard.includePropertyChanges"))
+            {
+                tooltip = tooltip
+            };
+            _includePropertyChangesLabel.RegisterCallback<ClickEvent>(_ =>
+                _includePropertyChangesToggle.value = !_includePropertyChangesToggle.value);
+            _standardOptionsContainer.Add(_includePropertyChangesLabel);
 
             outputSection.Add(_standardOptionsContainer);
         }

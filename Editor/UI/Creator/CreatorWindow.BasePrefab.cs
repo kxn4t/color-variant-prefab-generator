@@ -73,17 +73,21 @@ namespace Kanameliser.ColorVariantGenerator
                 menu.ShowAsContext();
             })
             {
-                text = EditorUIUtility.DropdownArrow,
                 tooltip = Localization.S("creator.optionsButton.tooltip")
             };
             _optionsButton.AddToClassList("options-button");
+            // Unity's "more" (⋮) icon, as on its own component and window menus, so the button
+            // reads as a menu; ▼ next to a field means "pick a value" elsewhere in the package
+            var optionsIcon = new Image { image = EditorGUIUtility.IconContent("_Menu").image };
+            optionsIcon.AddToClassList("options-button__icon");
+            _optionsButton.Add(optionsIcon);
             row.Add(_optionsButton);
 
             section.Add(row);
 
             // Warning label for non-scene objects (hidden by default)
             _basePrefabWarningLabel = new Label();
-            _basePrefabWarningLabel.AddToClassList("base-prefab-warning");
+            _basePrefabWarningLabel.AddToClassList("warning-box");
             _basePrefabWarningLabel.style.display = DisplayStyle.None;
             section.Add(_basePrefabWarningLabel);
 

@@ -47,6 +47,9 @@
     padding: 3px 6px;
     border-bottom-width: 1px;
     border-bottom-color: rgba(0, 0, 0, 0.1);
+    /* Reserved so the preview highlight does not shift the row's contents */
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
 }
 
 .variant-row:hover {
@@ -95,6 +98,97 @@
     -unity-text-align: middle-right;
 }
 
+/* Row of the variant shown in the NDMF preview */
+.variant-row--previewing {
+    border-left-color: rgba(100, 150, 255, 0.9);
+    background-color: rgba(100, 150, 255, 0.08);
+}
+
+/* Preview section (below the variant list) */
+.preview-foldout {
+    margin-top: 6px;
+}
+
+.preview-target-container {
+    flex-direction: row;
+    align-items: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.preview-target-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 0;
+}
+
+/* The picker button is attached to the field, like Modular Avatar's material selector */
+.preview-target-field .unity-base-field__input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* No fixed height: stretched to the field's height by the row container */
+.preview-pick-button {
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 20px;
+    margin: 1px 0 1px -2px;
+    padding: 0 3px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.preview-hint {
+    margin-left: 110px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 11px;
+    white-space: normal;
+}
+
+/* Alerts and status boxes inside the preview section, aligned with the target field */
+.preview-message {
+    margin-left: 110px;
+}
+
+.preview-navigation-row {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 110px;
+}
+
+/* Small icon buttons, like Modular Avatar's quick swap arrows */
+.preview-step-button {
+    width: 18px;
+    height: 18px;
+    margin: 1px;
+    padding: 0;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.preview-step-button--prev {
+    background-image: var(--unity-icons-scroll_left);
+}
+
+.preview-step-button--next {
+    background-image: var(--unity-icons-scroll_right);
+}
+
+.preview-dropdown-slot {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* Default left margin, so the dropdown lines up with the target field above */
+.preview-variant-dropdown {
+    flex-grow: 1;
+    margin-right: 2px;
+}
+
 .variant-remove-button {
     width: 22px;
     height: 22px;
@@ -103,6 +197,77 @@
     font-size: 12px;
     padding: 0;
     -unity-text-align: middle-center;
+}
+
+/* Slot mapping section */
+.slot-mapping-section {
+    flex-shrink: 0;
+}
+
+.slot-mapping-container {
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.3);
+    border-radius: 3px;
+}
+
+.slot-mapping-info {
+    padding: 2px 8px 4px 8px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 11px;
+    white-space: normal;
+}
+
+.slot-mapping-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 8px;
+    min-height: 22px;
+}
+
+.slot-mapping-header {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+}
+
+.slot-mapping-target-label {
+    width: 40%;
+    flex-shrink: 0;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.slot-mapping-source-header {
+    margin-left: 32px;
+}
+
+.slot-mapping-dropdown {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.slot-mapping-evidence {
+    width: 18px;
+    flex-shrink: 0;
+    margin-left: 4px;
+    -unity-text-align: middle-center;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.slot-mapping-buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    padding: 4px 8px;
+}
+
+.slot-mapping-button {
+    height: 20px;
+    margin-left: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
 }
 
 /* Match results section */
@@ -115,7 +280,9 @@
     font-size: 11px;
 }
 
-.match-summary-warning > .unity-foldout__toggle .unity-foldout__text {
+/* Summary foldouts of Matching Results and Slot Mapping share one look */
+.match-summary-warning > .unity-foldout__toggle .unity-foldout__text,
+.slot-mapping-summary--warning > .unity-foldout__toggle .unity-foldout__text {
     color: #e5c463;
 }
 
@@ -217,14 +384,17 @@
 }
 
 /* Per-variant match group */
-.variant-match-foldout {
-    margin-bottom: 4px;
+/* Per-variant (Matching Results) and per-pair (Slot Mapping) foldouts share one look.
+   No bottom margin: the separator is drawn before it, which made the rows look uneven */
+.variant-match-foldout,
+.slot-mapping-foldout {
     padding: 2px 0;
     border-bottom-width: 1px;
     border-bottom-color: rgba(0, 0, 0, 0.15);
 }
 
-.variant-match-foldout--warning > .unity-foldout__toggle .unity-foldout__text {
+.variant-match-foldout--warning > .unity-foldout__toggle .unity-foldout__text,
+.slot-mapping-foldout--warning > .unity-foldout__toggle .unity-foldout__text {
     color: #e5c463;
 }
 

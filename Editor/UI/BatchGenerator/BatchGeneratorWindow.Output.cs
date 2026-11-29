@@ -184,13 +184,22 @@ namespace Kanameliser.ColorVariantGenerator
                 return false;
             }
 
-            // Warn about unmatched slots and let the user decide whether to proceed
+            // Warn about unconfirmed slot order differences and unmatched slots in one dialog,
+            // and let the user decide whether to proceed
+            int pendingSlotOrders = CountPendingSlotMappings();
             int unmatched = _allMatchResults.Count(r => r.targetSlot == null);
-            if (unmatched > 0)
+            if (pendingSlotOrders > 0 || unmatched > 0)
             {
+                var lines = new List<string>();
+                if (pendingSlotOrders > 0)
+                    lines.Add(Localization.S("batch.warning.pendingSlotOrder", pendingSlotOrders));
+                if (unmatched > 0)
+                    lines.Add(Localization.S("batch.warning.unmatchedSlots", unmatched));
+                lines.Add(Localization.S("batch.warning.continue"));
+
                 bool proceed = EditorUtility.DisplayDialog(
                     Localization.S("common.warning"),
-                    Localization.S("batch.warning.unmatchedSlots", unmatched),
+                    string.Join("\n\n", lines),
                     Localization.S("common.continue"), Localization.S("common.cancel"));
                 if (!proceed) return false;
             }
@@ -231,7 +240,7 @@ namespace Kanameliser.ColorVariantGenerator
                 return null;
             }
 
-            // Deduplicate variant names: first occurrence keeps its name, subsequent get _2, _3, etc.
+            // Deduplicate variant names: every occurrence of a duplicated name gets _1, _2, etc.
             var names = variants.Select(v => v.variantName).ToList();
             var deduped = EditorUIUtility.DeduplicateVariantNames(names);
             variants = deduped.Select((n, i) => (n, variants[i].overrides)).ToList();

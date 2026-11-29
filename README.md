@@ -24,7 +24,7 @@ Changes to the base Prefab are automatically propagated to all Variants, making 
 ## Requirements
 
 - Unity 2022.3.22f1 or later
-- Optional: NDMF (Non-Destructive Modular Framework) 1.11.0+ — Used for Japanese UI display (English UI is used when NDMF is not present)
+- Optional: NDMF (Non-Destructive Modular Framework) 1.11.0+ — Used for Japanese UI display and the Batch Generator's NDMF preview (without NDMF, the UI is in English and the preview is unavailable)
 
 ## Installation
 
@@ -81,13 +81,13 @@ It is also convenient for the task of assigning materials to models.
 
 > **Variant Parent:** When the base Prefab is a nested Variant (e.g., Base → Black), a **Variant Parent** dropdown appears in Output Settings. You can choose which ancestor to use as the parent for the generated Variant. This is useful for creating sibling Variants (e.g., making "Red" a direct child of "Base" instead of "Black"). In Standard mode, this is locked to the direct parent.
 
-> **Import from Prefab:** You can also load material configurations from an existing Prefab via the options menu (▼) on the Base Prefab field. Material differences are automatically detected and populated into the override slots.
+> **Import from Prefab:** You can also load material configurations from an existing Prefab via the options menu (⋮) on the Base Prefab field. Material differences are automatically detected and populated into the override slots.
 
 > **Folder Assignment:** You can also assign Output Path and Material Folder by dragging and dropping a folder from the Project window.
 
 #### Generation Modes (Standard / Strict)
 
-CV Creator has two generation modes, toggled via the options menu (▼) on the Base Prefab field. The default is **Standard**.
+CV Creator has two generation modes, toggled via the options menu (⋮) on the Base Prefab field. The default is **Standard**.
 
 | Mode | What's saved |
 |---|---|
@@ -122,10 +122,12 @@ Generate Variants for a different base Prefab in bulk, using existing color vari
 3. Add source Prefabs (existing color variants) to the **Color Variants** list — you can drag-and-drop multiple Prefabs at once
 4. Variant names are assigned automatically — derived from the difference with the parent Prefab name for Prefab Variants, or from the file name for regular Prefabs. Name parts shared by every source in the list are also stripped (e.g. `Outfit_Avatar_Black` / `Outfit_Avatar_White` → `Black` / `White`). You can manually edit them with the pencil button (✎)
 5. Each source is automatically compared against the base, and material differences are detected
-6. Review the **Matching Results** — unmatched slots are highlighted with warnings and can be manually reassigned via dropdown
-7. Set the output path and naming template
-8. (Optional) Enable **"Create variants without material differences"** to generate Variants even when the source Prefab and base have identical materials — useful for managing the base Prefab in a separate folder
-9. Click **Generate All Variants**
+6. Renderers whose material slot order seems to differ between the color variants and the new base Prefab await confirmation under **Slot Mapping** — review the suggested correspondence and click "Apply Suggestion", or adjust it in the table. The setting applies to all color variants
+7. Review the **Matching Results** — unmatched slots are highlighted with warnings. Any slot, matched or not, can be reassigned via dropdown or excluded from generation
+8. (With NDMF) Open **Preview** below the variant list and set **Target** to a base Prefab instance in the scene (pick it from the ▼ list) to see how each generated Variant will look. Step through the variants and the base (before recoloring) with ◀ ▶. Closing the section ends the preview
+9. Set the output path and naming template
+10. (Optional) Enable **"Create variants without material differences"** to generate Variants even when the source Prefab and base have identical materials — useful for managing the base Prefab in a separate folder
+11. Click **Generate All Variants**
 
 > **Tip:** If files with the same name already exist at the output destination, a confirmation dialog will appear asking whether to overwrite all or cancel. You can also assign the Output Path by dragging and dropping a folder.
 

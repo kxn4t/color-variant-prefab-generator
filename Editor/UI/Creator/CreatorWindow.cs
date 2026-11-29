@@ -156,8 +156,10 @@ namespace Kanameliser.ColorVariantGenerator
                 }
                 if (w._includePropertyChangesToggle != null)
                 {
-                    w._includePropertyChangesToggle.label = Localization.S("creator.standard.includePropertyChanges");
-                    w._includePropertyChangesToggle.tooltip = Localization.S("creator.standard.includePropertyChanges:tooltip");
+                    string tooltip = Localization.S("creator.standard.includePropertyChanges:tooltip");
+                    w._includePropertyChangesToggle.tooltip = tooltip;
+                    w._includePropertyChangesLabel.text = Localization.S("creator.standard.includePropertyChanges");
+                    w._includePropertyChangesLabel.tooltip = tooltip;
                 }
                 EditorUIUtility.RefreshNamingTooltips(w.rootVisualElement);
             });

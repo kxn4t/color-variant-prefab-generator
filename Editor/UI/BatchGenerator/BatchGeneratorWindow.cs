@@ -49,6 +49,9 @@ namespace Kanameliser.ColorVariantGenerator
             /// <summary>Manual row fixes, re-applied after every re-match.</summary>
             public readonly MatchDecisionSet decisions = new MatchDecisionSet();
 
+            /// <summary>Source Renderer of this variant for each slot mapping key, from the last match.</summary>
+            public readonly Dictionary<SlotMappingKey, Renderer> pairSources = new Dictionary<SlotMappingKey, Renderer>();
+
             /// <summary>Foldout states remembered across Matching Results rebuilds.</summary>
             public FoldoutMemory groupFoldout;
             public FoldoutMemory matchedFoldout;
@@ -97,6 +100,47 @@ namespace Kanameliser.ColorVariantGenerator
             window.minSize = new Vector2(700, 500);
         }
 
+        /// <summary>
+        /// Opens the window and replaces its inputs with the given base and source Prefabs.
+        /// Used by the development test fixture menu.
+        /// </summary>
+        internal static void OpenWith(GameObject basePrefab, IReadOnlyList<GameObject> sources)
+        {
+            ShowWindow();
+            GetWindow<BatchGeneratorWindow>().ReplaceInputsWhenReady(basePrefab, sources, 10);
+        }
+
+        private void ReplaceInputsWhenReady(GameObject basePrefab, IReadOnlyList<GameObject> sources, int attemptsLeft)
+        {
+            // CreateGUI may not have run yet for a freshly opened window
+            if (_newBasePrefabField == null)
+            {
+                if (attemptsLeft > 0)
+                {
+                    EditorApplication.delayCall += () =>
+                    {
+                        if (this != null) ReplaceInputsWhenReady(basePrefab, sources, attemptsLeft - 1);
+                    };
+                }
+                return;
+            }
+
+            _variantEntries.Clear();
+            _variantListContainer.Clear();
+            _previewEntry = null;
+            _previewBaseSelected = false;
+            UpdateVariantListPlaceholder();
+
+            // Clearing first guarantees a rescan even when the same base is set again
+            _newBasePrefabField.value = null;
+            _newBasePrefabField.value = basePrefab;
+
+            foreach (var source in sources)
+            {
+                AddVariantRow(source);
+            }
+        }
+
         public void CreateGUI()
         {
             var root = rootVisualElement;
@@ -126,6 +170,7 @@ namespace Kanameliser.ColorVariantGenerator
 
             CreateNewBaseSection(_mainScroll);
             CreateVariantListSection(_mainScroll);
+            CreateSlotMappingSection(_mainScroll);
             CreateMatchResultsSection(_mainScroll);
             CreateOutputSection(_mainScroll);
             CreateActionSection(_mainScroll);
@@ -138,13 +183,28 @@ namespace Kanameliser.ColorVariantGenerator
             // Update dynamic text on language change
             Localization.RegisterLanguageChangeCallback(this, w =>
             {
+                w.RefreshSlotMappingUI();
                 w.RefreshMatchResultsUI();
                 w.UpdateOutputPreview();
                 w.UpdateVariantOverrideLabels();
                 w.UpdateVariantRowTooltips();
+                w.RefreshPreviewSection();
                 w._newBasePrefabField.tooltip = Localization.S("batch.basePrefabField.tooltip");
                 EditorUIUtility.RefreshNamingTooltips(w.rootVisualElement);
             });
+        }
+
+        private void OnEnable()
+        {
+            EditorApplication.hierarchyChanged += OnHierarchyChangedForPreview;
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.hierarchyChanged -= OnHierarchyChangedForPreview;
+
+            // Closing the window (or a domain reload) must not leave a preview behind
+            BatchPreview.Clear();
         }
 
         // ────────────────────────────────────────────────
@@ -203,12 +263,14 @@ namespace Kanameliser.ColorVariantGenerator
                 }
             }
 
-            // Manual fixes point at the previous base's slots, so they no longer apply
+            // Manual fixes and slot mappings point at the previous base's slots, so they no longer apply
             foreach (var entry in _variantEntries)
             {
                 entry.decisions.Clear();
             }
+            _slotMappings.Clear();
             RebuildTargetSlotChoices();
+            OnBaseChangedForPreview();
 
             // Re-run matching for all existing variants
             RunAllMatching();
@@ -241,6 +303,41 @@ namespace Kanameliser.ColorVariantGenerator
         /// </summary>
         private static bool IsAppliedOverride(RendererMatchResult result) =>
             result.targetSlot != null && result.overrideMaterial != null;
+
+        /// <summary>
+        /// Creates an inline warning box, hidden until shown. Rejected input is reported with it next
+        /// to where it happened, in the same style as CV Creator's Base Prefab warning, rather than
+        /// with a modal dialog that interrupts the operation.
+        /// </summary>
+        private static Label CreateWarningBox()
+        {
+            var box = new Label();
+            box.AddToClassList("warning-box");
+            box.style.display = DisplayStyle.None;
+            return box;
+        }
+
+        /// <summary>Shows the box; the message key is kept so the text follows language changes.</summary>
+        private static void ShowWarningBox(Label box, string messageKey)
+        {
+            if (box == null) return;
+            box.userData = messageKey;
+            box.text = Localization.S(messageKey);
+            box.style.display = DisplayStyle.Flex;
+        }
+
+        private static void HideWarningBox(Label box)
+        {
+            if (box == null) return;
+            box.userData = null;
+            box.style.display = DisplayStyle.None;
+        }
+
+        private static void RefreshWarningBox(Label box)
+        {
+            if (box?.userData is string messageKey)
+                box.text = Localization.S(messageKey);
+        }
 
         private static void RemoveLastChildBottomBorder(VisualElement container)
         {

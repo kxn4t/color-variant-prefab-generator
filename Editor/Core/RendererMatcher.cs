@@ -88,15 +88,33 @@ namespace Kanameliser.ColorVariantGenerator
         /// only for slots where the material differs between source and target.
         /// Used by both the Batch Generator and Creator Import.
         /// </summary>
+        /// <param name="slotMappings">
+        /// Optional slot correspondences (target slot index → source slot index, -1 = keep base)
+        /// for Renderer pairs whose slot order differs. A mapping replaces the index-based pairing
+        /// of its pair before the material diff is taken. Null keeps the automatic pairing only.
+        /// </param>
+        /// <param name="rendererPairs">
+        /// Optional output list that receives the Renderer pairs found by automatic matching
+        /// (before any mapping is applied), so callers can offer mappings for them.
+        /// </param>
         public static List<RendererMatchResult> CompareRenderers(
             List<ScannedMaterialSlot> sourceSlots,
-            List<ScannedMaterialSlot> targetSlots)
+            List<ScannedMaterialSlot> targetSlots,
+            IReadOnlyDictionary<SlotMappingKey, int[]> slotMappings = null,
+            List<RendererPair> rendererPairs = null)
         {
             var results = new List<RendererMatchResult>();
             if (sourceSlots == null || targetSlots == null) return results;
 
-            // Track already-matched targets to prevent multiple sources mapping to the same slot
-            var matchedTargetKeys = new HashSet<string>();
+            var matches = MatchSlots(sourceSlots, targetSlots);
+
+            if (rendererPairs != null || (slotMappings != null && slotMappings.Count > 0))
+            {
+                var pairs = BuildRendererPairs(matches);
+                rendererPairs?.AddRange(pairs);
+                if (slotMappings != null && slotMappings.Count > 0)
+                    matches = ApplySlotMappings(matches, pairs, sourceSlots, targetSlots, slotMappings);
+            }
 
             // Build a lookup for O(1) access to target slot data by key
             var targetSlotLookup = new Dictionary<string, ScannedMaterialSlot>(targetSlots.Count);
@@ -107,10 +125,10 @@ namespace Kanameliser.ColorVariantGenerator
                     targetSlotLookup[key] = ts;
             }
 
-            foreach (var sourceSlot in sourceSlots)
+            foreach (var match in matches)
             {
-                var match = TryMatch(sourceSlot.identifier, sourceSlot.baseMaterial, targetSlots, matchedTargetKeys);
-                if (!match.HasValue)
+                var sourceSlot = match.source;
+                if (match.target == null)
                 {
                     // Unmatched source slot — include only if it has a material
                     if (sourceSlot.baseMaterial != null)
@@ -127,13 +145,8 @@ namespace Kanameliser.ColorVariantGenerator
                     continue;
                 }
 
-                var targetId = match.Value.slot;
-                int priority = match.Value.priority;
-                var targetKey = GetTargetLookupKey(targetId);
-                matchedTargetKeys.Add(targetKey);
-
                 // Find the target's current material
-                if (!targetSlotLookup.TryGetValue(targetKey, out var targetSlot))
+                if (!targetSlotLookup.TryGetValue(GetTargetLookupKey(match.target), out var targetSlot))
                     continue;
 
                 // Only include if materials differ
@@ -142,15 +155,259 @@ namespace Kanameliser.ColorVariantGenerator
                     results.Add(new RendererMatchResult
                     {
                         sourceSlot = sourceSlot.identifier,
-                        targetSlot = targetId,
-                        matchPriority = priority,
+                        targetSlot = match.target,
+                        matchPriority = match.priority,
                         overrideMaterial = sourceSlot.baseMaterial,
-                        targetBaseMaterial = targetSlot.baseMaterial
+                        targetBaseMaterial = targetSlot.baseMaterial,
+                        isFromSlotMapping = match.isFromSlotMapping,
+                        isSlotRemapped = match.isFromSlotMapping &&
+                                         match.target.slotIndex != sourceSlot.identifier.slotIndex
                     });
                 }
             }
 
             return results;
+        }
+
+        /// <summary>
+        /// Slot-level pairing before the material diff is taken.
+        /// </summary>
+        private struct SlotMatch
+        {
+            public ScannedMaterialSlot source;
+
+            /// <summary>Null when the source slot is unmatched.</summary>
+            public MaterialSlotIdentifier target;
+
+            public int priority;
+            public bool isFromSlotMapping;
+        }
+
+        /// <summary>
+        /// Runs <see cref="TryMatch"/> for every source slot in order, preventing multiple sources
+        /// from claiming the same target slot.
+        /// </summary>
+        private static List<SlotMatch> MatchSlots(
+            List<ScannedMaterialSlot> sourceSlots,
+            List<ScannedMaterialSlot> targetSlots)
+        {
+            var matches = new List<SlotMatch>(sourceSlots.Count);
+
+            // Track already-matched targets to prevent multiple sources mapping to the same slot
+            var matchedTargetKeys = new HashSet<string>();
+
+            foreach (var sourceSlot in sourceSlots)
+            {
+                var match = TryMatch(sourceSlot.identifier, sourceSlot.baseMaterial, targetSlots, matchedTargetKeys);
+                if (match.HasValue)
+                    matchedTargetKeys.Add(GetTargetLookupKey(match.Value.slot));
+
+                matches.Add(new SlotMatch
+                {
+                    source = sourceSlot,
+                    target = match?.slot,
+                    priority = match?.priority ?? 0
+                });
+            }
+
+            return matches;
+        }
+
+        /// <summary>
+        /// Derives Renderer pairs from slot matches: each source Renderer is paired with the target
+        /// Renderer most of its slots landed on (ties go to the one reached first). A target Renderer
+        /// keeps only the source Renderer that contributed the most slots. Only mesh Renderers with a
+        /// mesh on both sides form pairs, since other Renderer types have fixed slot semantics.
+        /// </summary>
+        private static List<RendererPair> BuildRendererPairs(List<SlotMatch> matches)
+        {
+            var stats = new Dictionary<(Renderer source, Renderer target), (int count, int priority, int first)>();
+            for (int i = 0; i < matches.Count; i++)
+            {
+                var source = matches[i].source.identifier.renderer;
+                var target = matches[i].target?.renderer;
+                if (source == null || target == null) continue;
+
+                var key = (source, target);
+                stats[key] = stats.TryGetValue(key, out var s)
+                    ? (s.count + 1, s.priority, s.first)
+                    : (1, matches[i].priority, i);
+            }
+
+            var dominantBySource = new Dictionary<Renderer, ((Renderer source, Renderer target) key, int count, int priority, int first)>();
+            foreach (var kv in stats)
+            {
+                if (!dominantBySource.TryGetValue(kv.Key.source, out var best) || IsBetter(kv.Value.count, kv.Value.first, best.count, best.first))
+                    dominantBySource[kv.Key.source] = (kv.Key, kv.Value.count, kv.Value.priority, kv.Value.first);
+            }
+
+            var bestByTarget = new Dictionary<Renderer, ((Renderer source, Renderer target) key, int count, int priority, int first)>();
+            foreach (var candidate in dominantBySource.Values)
+            {
+                var target = candidate.key.target;
+                if (!bestByTarget.TryGetValue(target, out var best) || IsBetter(candidate.count, candidate.first, best.count, best.first))
+                    bestByTarget[target] = candidate;
+            }
+
+            var pairs = new List<RendererPair>();
+            foreach (var candidate in bestByTarget.Values.OrderBy(c => c.first))
+            {
+                var (source, target) = candidate.key;
+                if (!IsMeshRenderer(source) || !IsMeshRenderer(target)) continue;
+
+                var sourceMesh = GetSharedMesh(source);
+                if (sourceMesh == null || GetSharedMesh(target) == null) continue;
+
+                pairs.Add(new RendererPair
+                {
+                    sourceRenderer = source,
+                    targetRenderer = target,
+                    priority = candidate.priority,
+                    key = new SlotMappingKey(target, sourceMesh)
+                });
+            }
+
+            return pairs;
+
+            static bool IsBetter(int count, int first, int bestCount, int bestFirst) =>
+                count > bestCount || (count == bestCount && first < bestFirst);
+        }
+
+        /// <summary>
+        /// Replaces the automatic pairing of every Renderer pair that has a slot mapping.
+        /// The mapping governs all slots of its target Renderer: matches of the pair's source
+        /// Renderer onto that target are rebuilt from the mapping (in target slot order), and
+        /// matches of other source Renderers onto it become unmatched. Source slots the mapping
+        /// takes over but does not use become unmatched too, so their material is not dropped
+        /// silently and can still be assigned elsewhere or excluded.
+        /// </summary>
+        private static List<SlotMatch> ApplySlotMappings(
+            List<SlotMatch> matches,
+            List<RendererPair> pairs,
+            List<ScannedMaterialSlot> sourceSlots,
+            List<ScannedMaterialSlot> targetSlots,
+            IReadOnlyDictionary<SlotMappingKey, int[]> slotMappings)
+        {
+            var mappedBySource = new Dictionary<Renderer, (RendererPair pair, int[] mapping)>();
+            var mappedTargets = new HashSet<Renderer>();
+            foreach (var pair in pairs)
+            {
+                if (!slotMappings.TryGetValue(pair.key, out var mapping) || mapping == null) continue;
+                mappedBySource[pair.sourceRenderer] = (pair, mapping);
+                mappedTargets.Add(pair.targetRenderer);
+            }
+            if (mappedBySource.Count == 0) return matches;
+
+            // Slots of a mapped source Renderer that are unmatched or matched onto its mapped
+            // target; matches onto other targets are kept as they are
+            bool IsTakenOver(SlotMatch match, out (RendererPair pair, int[] mapping) mapped)
+            {
+                mapped = default;
+                var renderer = match.source.identifier.renderer;
+                return renderer != null && mappedBySource.TryGetValue(renderer, out mapped) &&
+                       (match.target == null || match.target.renderer == mapped.pair.targetRenderer);
+            }
+
+            var takenOver = new Dictionary<Renderer, List<ScannedMaterialSlot>>();
+            foreach (var match in matches)
+            {
+                if (!IsTakenOver(match, out var mapped)) continue;
+                if (!takenOver.TryGetValue(mapped.pair.sourceRenderer, out var slots))
+                    takenOver[mapped.pair.sourceRenderer] = slots = new List<ScannedMaterialSlot>();
+                slots.Add(match.source);
+            }
+
+            var emitted = new HashSet<Renderer>();
+            var result = new List<SlotMatch>(matches.Count);
+            foreach (var match in matches)
+            {
+                var sourceRenderer = match.source.identifier.renderer;
+                var targetRenderer = match.target?.renderer;
+
+                if (IsTakenOver(match, out var mapped))
+                {
+                    // Emit the whole mapped Renderer once, where its first slot appeared
+                    if (!emitted.Add(sourceRenderer)) continue;
+
+                    var mappedMatches = BuildMappedMatches(mapped.pair, mapped.mapping, sourceSlots, targetSlots).ToList();
+                    result.AddRange(mappedMatches);
+                    foreach (var slot in takenOver[sourceRenderer])
+                    {
+                        if (!mappedMatches.Any(m => m.source.identifier.slotIndex == slot.identifier.slotIndex))
+                            result.Add(new SlotMatch { source = slot, target = null, priority = 0 });
+                    }
+                    continue;
+                }
+
+                if (targetRenderer != null && mappedTargets.Contains(targetRenderer))
+                {
+                    result.Add(new SlotMatch { source = match.source, target = null, priority = 0 });
+                    continue;
+                }
+
+                result.Add(match);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Builds the slot matches a mapping defines. Iterates the target Renderer's scanned slots
+        /// and skips slots that keep their base material or whose mapped source slot does not exist
+        /// (variants sharing a mesh can still differ in material count).
+        /// </summary>
+        private static IEnumerable<SlotMatch> BuildMappedMatches(
+            RendererPair pair,
+            int[] mapping,
+            List<ScannedMaterialSlot> sourceSlots,
+            List<ScannedMaterialSlot> targetSlots)
+        {
+            var sourceByIndex = new Dictionary<int, ScannedMaterialSlot>();
+            foreach (var slot in sourceSlots)
+            {
+                if (slot.identifier.renderer == pair.sourceRenderer && !sourceByIndex.ContainsKey(slot.identifier.slotIndex))
+                    sourceByIndex[slot.identifier.slotIndex] = slot;
+            }
+
+            foreach (var targetSlot in targetSlots.Where(s => s.identifier.renderer == pair.targetRenderer)
+                         .OrderBy(s => s.identifier.slotIndex))
+            {
+                int targetIndex = targetSlot.identifier.slotIndex;
+                if (targetIndex < 0 || targetIndex >= mapping.Length) continue;
+
+                int sourceIndex = mapping[targetIndex];
+                if (sourceIndex < 0 || !sourceByIndex.TryGetValue(sourceIndex, out var sourceSlot)) continue;
+
+                yield return new SlotMatch
+                {
+                    source = sourceSlot,
+                    target = targetSlot.identifier,
+                    priority = pair.priority,
+                    isFromSlotMapping = true
+                };
+            }
+        }
+
+        /// <summary>True for Renderer types whose material slots follow mesh submesh order.</summary>
+        internal static bool IsMeshRenderer(Renderer renderer) =>
+            renderer is SkinnedMeshRenderer || renderer is MeshRenderer;
+
+        /// <summary>
+        /// Returns the mesh that defines a Renderer's slot order: SkinnedMeshRenderer.sharedMesh,
+        /// or the MeshFilter's sharedMesh for a MeshRenderer. Null for other Renderer types.
+        /// </summary>
+        internal static Mesh GetSharedMesh(Renderer renderer)
+        {
+            switch (renderer)
+            {
+                case SkinnedMeshRenderer skinned:
+                    return skinned.sharedMesh;
+                case MeshRenderer _:
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    return filter != null ? filter.sharedMesh : null;
+                default:
+                    return null;
+            }
         }
 
         /// <summary>

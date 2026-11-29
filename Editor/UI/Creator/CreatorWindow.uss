@@ -6,18 +6,6 @@
     margin-bottom: 10px;
 }
 
-.base-prefab-warning {
-    padding: 6px 8px;
-    margin-top: 4px;
-    color: #e5c463;
-    background-color: rgba(229, 196, 99, 0.1);
-    border-radius: 3px;
-    border-width: 1px;
-    border-color: rgba(229, 196, 99, 0.3);
-    font-size: 11px;
-    white-space: normal;
-}
-
 /* Material slots section */
 .material-slots-section {
     margin-bottom: 10px;
@@ -284,8 +272,13 @@
     margin-left: 4px;
     flex-shrink: 0;
     padding: 0;
-    -unity-text-align: middle-center;
-    font-size: 10px;
+    align-items: center;
+    justify-content: center;
+}
+
+.options-button__icon {
+    width: 16px;
+    height: 16px;
 }
 
 /* Import from Prefab section */
@@ -579,13 +572,3 @@
 }
 
 /* Standard mode: option toggles (in Output section) */
-.standard-options-container {
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top-width: 1px;
-    border-top-color: rgba(0, 0, 0, 0.2);
-}
-
-.standard-option-toggle {
-    margin-bottom: 2px;
-}

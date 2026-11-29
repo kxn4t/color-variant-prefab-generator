@@ -92,6 +92,19 @@
     white-space: normal;
 }
 
+/* Inline warning box (rejected input, notable state), shared by CV Creator and the Batch Generator */
+.warning-box {
+    padding: 6px 8px;
+    margin-top: 4px;
+    color: #e5c463;
+    background-color: rgba(229, 196, 99, 0.1);
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: rgba(229, 196, 99, 0.3);
+    font-size: 11px;
+    white-space: normal;
+}
+
 /* Action buttons */
 .action-section {
     flex-direction: row;

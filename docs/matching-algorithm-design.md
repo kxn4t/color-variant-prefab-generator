@@ -18,6 +18,8 @@ Color Variant Generator - RendererMatcher、Editor-Plus - ObjectMatcher（MA Mat
 
 すべてのティアで`slotIndex`の一致（RendererMatcher）またはRendererコンポーネントの存在（ObjectMatcher）が必要。P1-P4では`rendererType`の一致も必要。
 
+RendererMatcherの`slotIndex`一致は、アバター版ごとにスロット順が異なるメッシュでは別の部位同士を対応付けてしまう。Batch Generatorでは、ティアによるマッチングのあとRendererペア単位でスロット対応表を適用し、差分チェックの前にスロットの組み合わせを置き換える（詳細は [architecture.md](architecture.md) の「スロット対応表」を参照）。ティア構造自体は変えない。
+
 ```text
 P1: 完全パス + 完全名                                     [信頼度: 確定]
 P2: 同一深度 + 完全名                                     [信頼度: 中]
