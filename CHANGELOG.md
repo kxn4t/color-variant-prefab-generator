@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0-beta.1] - 2026-12-01
+
 ### Added
 
 - **Batch Generator: Slot mapping** — When the material slot order differs between the color variants and the new base Prefab, the Batch Generator now detects it and suggests a slot correspondence in the new Slot Mapping section. Apply the suggestion, keep index order (slots with the same number are paired), or adjust it yourself; the setting applies to all color variants. Previously, slots were always paired by index, so a color could silently land on the wrong part
